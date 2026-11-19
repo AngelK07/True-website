@@ -1,0 +1,622 @@
+import { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
+import {
+  FiBookOpen,
+  FiSearch,
+  FiMenu,
+  FiX,
+  FiChevronDown,
+  FiMail,
+  FiArrowRight,
+  FiCheckCircle,
+  FiSun,
+  FiHeart,
+  FiPlay,
+} from "react-icons/fi";
+import {
+  FaYoutube,
+  FaDiscord,
+  FaFacebook,
+  FaInstagram,
+  FaXTwitter,
+  FaGraduationCap,
+  FaCirclePlay,
+  FaClipboardCheck,
+  FaTrophy,
+  FaFileLines,
+  FaListCheck,
+} from "react-icons/fa6";
+import "../Css/Home.css";
+import logo from "../assets/testlogo.png";
+import mountain from "../assets/mountain.png";
+
+/* ================================================================== */
+/*  EDIT ME: images                                                    */
+/*  Every image is a placeholder until you fill in `src`.              */
+/*  Example:  import heroImg from "../assets/hero.png";                */
+/*            hero: { src: heroImg, ... }                              */
+/* ================================================================== */
+const IMAGES = {
+  hero: { src: "", w: 900, h: 1000, label: "Hero student image" },
+  avatars: [
+    { src: "", w: 80, h: 80, label: "Avatar 1" },
+    { src: "", w: 80, h: 80, label: "Avatar 2" },
+    { src: "", w: 80, h: 80, label: "Avatar 3" },
+    { src: "", w: 80, h: 80, label: "Avatar 4" },
+  ],
+  stethoscope: { src: "", w: 160, h: 260, label: "Stethoscope" },
+  building: { src: "", w: 600, h: 400, label: "Building sketch" },
+  laptop: { src: "", w: 900, h: 560, label: "Laptop / platform screenshot" },
+  mountain: { src: "", w: 360, h: 120, label: "Mountain" },
+  leafLeft: { src: "", w: 120, h: 160, label: "Leaf left" },
+  leafRight: { src: "", w: 120, h: 160, label: "Leaf right" },
+};
+
+// Put your demo / tour video file or URL here (mp4). Empty = placeholder popup.
+const VIDEO_URL = "";
+
+/* ================================================================== */
+/*  EDIT ME: paths and text                                            */
+/* ================================================================== */
+const PATHS = {
+  home: "/",
+  login: "/login",
+  enroll: "/enroll",
+  search: "/search",
+  startLearning: "/start",
+  about: "/about",
+};
+
+const NAV_ITEMS = [
+  { label: "Home", to: "/" },
+  { label: "About", to: "/about" },
+  {
+    label: "Features",
+    items: [
+      { label: "MCQ Practice", to: "/QuizSelection" },
+      { label: "Videos Lectures", to: "/videos" },
+      { label: "Example 3", to: "/features/3" },
+    ],
+  },
+  {
+    label: "Resources",
+    items: [
+      { label: "Example 1", to: "/resources/1" },
+      { label: "Example 2", to: "/resources/2" },
+      { label: "Example 3", to: "/resources/3" },
+    ],
+  },
+  { label: "Contact", to: "/contact" },
+];
+
+const STRIP = [
+  { Icon: FaGraduationCap, line1: "Expert-Curated", line2: "Study Materials" },
+  { Icon: FaCirclePlay, line1: "High-Quality", line2: "Video Lectures" },
+  { Icon: FaClipboardCheck, line1: "Intelligent", line2: "MCQ Practice" },
+  { Icon: FaTrophy, line1: "Detailed", line2: "Performance Analysis" },
+];
+
+const WHY = [
+  "Structured & Comprehensive Content",
+  "Real Exam-Oriented Practice",
+  "Track Your Progress",
+  "Learn at Your Own Pace",
+];
+
+const ACTION_FEATURES = [
+  { Icon: FaFileLines, title: "Notes & Resources", text: "Access detailed notes chapter-wise." },
+  { Icon: FaCirclePlay, title: "Video Lectures", text: "Learn from expert mentors." },
+  { Icon: FaClipboardCheck, title: "MCQ Practice", text: "Sharpen your skills with exam-style questions.", to: "/QuizSelection" },
+  { Icon: FaListCheck, title: "Track Progress", text: "Know where you stand." },
+];
+
+const STEPS = [
+  { n: "01", title: "Get Started", text: "Contact us and enquire about enrollment." },
+  { n: "02", title: "Get Access", text: "Receive your student account and unlock all features." },
+  { n: "03", title: "Start Learning", text: "Explore resources, practice MCQs, and prepare with confidence." },
+];
+
+const TESTIMONIALS = [
+  {
+    name: "Aayush Shrestha",
+    rank: "CEE 2081 Rank: 42",
+    quote: "HighCareMentor's notes and MCQs were a game changer for my CEE preparation!",
+    image: { src: "", w: 120, h: 120, label: "Student 1" },
+  },
+  {
+    name: "Pratiksha Poudel",
+    rank: "CEE 2081 Rank: 67",
+    quote: "The platform is so easy to use, and the mock tests really helped me improve!",
+    image: { src: "", w: 120, h: 120, label: "Student 2" },
+  },
+  {
+    name: "Niraj Adhikari",
+    rank: "CEE 2081 Rank: 85",
+    quote: "Excellent mentorship and well-curated resources. Highly recommended!",
+    image: { src: "", w: 120, h: 120, label: "Student 3" },
+  },
+];
+
+const FOOTER_QUICK_LINKS = [
+  { label: "Home", to: "/" },
+  { label: "About", to: "/about" },
+  { label: "Features", to: "/features/1" },
+  { label: "Contact", to: "/contact" },
+];
+
+const FOOTER_RESOURCES = [
+  { label: "Notes", to: "/resources/1" },
+  { label: "MCQs", to: "/QuizSelection" },
+  { label: "Videos", to: "/videos" },
+  { label: "Results", to: "/results" },
+];
+
+const SOCIALS = [
+  { label: "YouTube", href: "#", Icon: FaYoutube },
+  { label: "Discord", href: "#", Icon: FaDiscord },
+  { label: "Facebook", href: "#", Icon: FaFacebook },
+  { label: "Instagram", href: "#", Icon: FaInstagram },
+  { label: "X", href: "#", Icon: FaXTwitter },
+];
+
+const CONTACT_EMAIL = "highcarementor@gmail.com";
+
+/* ================================================================== */
+/*  Reusable pieces                                                    */
+/* ================================================================== */
+
+// Shows the real image when `src` is set, otherwise a dashed placeholder with its size.
+function ImageSlot({ image, alt = "", className = "" }) {
+  if (image.src) {
+    return <img src={image.src} alt={alt} className={`hm-slot hm-slot--img ${className}`} />;
+  }
+  return (
+    <div
+      className={`hm-slot ${className}`}
+      role="img"
+      aria-label={`Placeholder: ${image.label}`}
+      style={{ aspectRatio: `${image.w} / ${image.h}` }}
+    >
+      <span className="hm-slot__label">{image.label}</span>
+      <span className="hm-slot__size">
+        {image.w} × {image.h} px
+      </span>
+    </div>
+  );
+}
+
+function Logo() {
+  return (
+    <Link to={PATHS.home} className="hm-logo" aria-label="HighCareMentor home">
+      <img src={logo} alt="" className="hm-logo__img" />
+      <span className="hm-logo__text">
+        <span className="hm-logo__name">HighCareMentor</span>
+        <span className="hm-logo__tagline">Learn · Practice · Excel</span>
+      </span>
+    </Link>
+  );
+}
+
+function VideoModal({ onClose }) {
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="hm-modal" role="dialog" aria-modal="true" aria-label="Video" onClick={onClose}>
+      <div className="hm-modal__box" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="hm-modal__close" aria-label="Close video" onClick={onClose}>
+          <FiX />
+        </button>
+        {VIDEO_URL ? (
+          <video className="hm-modal__video" src={VIDEO_URL} controls autoPlay />
+        ) : (
+          <div className="hm-modal__placeholder">
+            <strong>Video placeholder</strong>
+            <span>Set VIDEO_URL at the top of Home.jsx</span>
+            <span>16:9 · MP4 recommended</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const navRef = useRef(null);
+
+  useEffect(() => {
+    function handleClick(e) {
+      if (navRef.current && !navRef.current.contains(e.target)) {
+        setOpenDropdown(null);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  function closeAll() {
+    setMenuOpen(false);
+    setOpenDropdown(null);
+  }
+
+  return (
+    <header className="hm-nav" ref={navRef}>
+      <div className="hm-nav__inner">
+        <Logo />
+
+        <nav className={`hm-nav__menu ${menuOpen ? "hm-nav__menu--open" : ""}`} aria-label="Main">
+          <ul className="hm-nav__list">
+            {NAV_ITEMS.map((item) =>
+              item.items ? (
+                <li
+                  key={item.label}
+                  className={`hm-nav__item hm-nav__item--dropdown ${
+                    openDropdown === item.label ? "hm-nav__item--open" : ""
+                  }`}
+                >
+                  <button
+                    type="button"
+                    className="hm-nav__link hm-nav__link--button"
+                    aria-expanded={openDropdown === item.label}
+                    onClick={() => setOpenDropdown(openDropdown === item.label ? null : item.label)}
+                  >
+                    {item.label}
+                    <FiChevronDown className="hm-nav__chevron" aria-hidden="true" />
+                  </button>
+                  <ul className="hm-dropdown">
+                    {item.items.map((sub) => (
+                      <li key={sub.label}>
+                        <Link to={sub.to} className="hm-dropdown__link" onClick={closeAll}>
+                          {sub.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ) : (
+                <li key={item.label} className="hm-nav__item">
+                  <Link
+                    to={item.to}
+                    className={`hm-nav__link ${item.label === "Home" ? "hm-nav__link--active" : ""}`}
+                    onClick={closeAll}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              )
+            )}
+          </ul>
+
+          <div className="hm-nav__actions hm-nav__actions--menu">
+            <Link to={PATHS.login} className="hm-btn hm-btn--outline" onClick={closeAll}>
+              Login
+            </Link>
+            <Link to={PATHS.enroll} className="hm-btn hm-btn--solid" onClick={closeAll}>
+              Enroll Now <FiArrowRight aria-hidden="true" />
+            </Link>
+          </div>
+        </nav>
+
+        <div className="hm-nav__actions hm-nav__actions--bar">
+          <Link to={PATHS.search} className="hm-nav__icon-btn" aria-label="Search">
+            <FiSearch />
+          </Link>
+          <Link to={PATHS.login} className="hm-btn hm-btn--outline hm-nav__desktop-only">
+            Login
+          </Link>
+          <Link to={PATHS.enroll} className="hm-btn hm-btn--solid hm-nav__desktop-only">
+            Enroll Now <FiArrowRight aria-hidden="true" />
+          </Link>
+          <button
+            type="button"
+            className="hm-nav__icon-btn hm-nav__toggle"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? <FiX /> : <FiMenu />}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="hm-footer">
+      <div className="hm-footer__inner">
+        <div className="hm-footer__brand">
+          <Logo />
+        </div>
+
+        <div className="hm-footer__col">
+          <h3 className="hm-footer__heading">Quick Links</h3>
+          <ul className="hm-footer__list">
+            {FOOTER_QUICK_LINKS.map((l) => (
+              <li key={l.label}>
+                <Link to={l.to} className="hm-footer__link">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="hm-footer__col">
+          <h3 className="hm-footer__heading">Resources</h3>
+          <ul className="hm-footer__list">
+            {FOOTER_RESOURCES.map((l) => (
+              <li key={l.label}>
+                <Link to={l.to} className="hm-footer__link">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="hm-footer__col hm-footer__col--contact">
+          <h3 className="hm-footer__heading">Get in Touch</h3>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="hm-footer__email">
+            <FiMail aria-hidden="true" /> {CONTACT_EMAIL}
+          </a>
+          <div className="hm-footer__socials">
+            {SOCIALS.map(({ label, href, Icon }) => (
+              <a key={label} href={href} className="hm-footer__social" aria-label={label}>
+                <Icon />
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <p className="hm-footer__quote">
+          Together towards a brighter medical future. <FiHeart aria-hidden="true" />
+        </p>
+      </div>
+
+      <div className="hm-footer__bottom">
+        <span>© 2025 HighCareMentor. All rights reserved.</span>
+        <span>
+          Built with <span className="hm-footer__heart">♥</span> for CEE Aspirants
+        </span>
+      </div>
+    </footer>
+  );
+}
+
+/* ================================================================== */
+/*  Page                                                               */
+/* ================================================================== */
+export default function Home() {
+  const [videoOpen, setVideoOpen] = useState(false);
+
+  return (
+    <div className="hm-page">
+      <Navbar />
+
+      <main>
+        {/* ---------------- Hero ---------------- */}
+        <section className="hm-hero">
+          <div className="hm-container hm-hero__grid">
+            <div className="hm-hero__text">
+              <span className="hm-badge">CEE Preparation Platform ◆</span>
+              <h1 className="hm-hero__title">
+                Prepare Smarter.
+                <br />
+                Practice Better.
+                <br />
+                <span className="hm-hero__title-accent">Aim Higher.</span>
+              </h1>
+              <p className="hm-hero__sub">
+                Everything you need to prepare for Nepal's Medical Entrance Examination, in one place.
+              </p>
+              <div className="hm-hero__cta">
+                <Link to={PATHS.startLearning} className="hm-btn hm-btn--solid hm-btn--lg">
+                  Start Learning <FiArrowRight aria-hidden="true" />
+                </Link>
+                <button type="button" className="hm-btn hm-btn--outline hm-btn--lg" onClick={() => setVideoOpen(true)}>
+                  <FiPlay aria-hidden="true" /> Watch Demo
+                </button>
+              </div>
+              <div className="hm-trusted">
+                <div className="hm-avatars">
+                  {IMAGES.avatars.map((img) => (
+                    <ImageSlot key={img.label} image={img} alt="" className="hm-avatar hm-slot--small" />
+                  ))}
+                </div>
+                <p className="hm-trusted__text">
+                  <strong>Trusted by 10,000+</strong>
+                  <span>CEE Aspirants</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="hm-hero__media">
+              <div className="hm-hero__arc" />
+              <ImageSlot image={IMAGES.hero} alt="Student preparing for the CEE" className="hm-hero__img" />
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------- Feature strip ---------------- */}
+        <section className="hm-container">
+          <ul className="hm-strip">
+            {STRIP.map(({ Icon, line1, line2 }) => (
+              <li key={line2} className="hm-strip__item">
+                <Icon className="hm-strip__icon" aria-hidden="true" />
+                <span className="hm-strip__text">
+                  {line1}
+                  <br />
+                  {line2}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* ---------------- About + Why choose us ---------------- */}
+        <section className="hm-container hm-about">
+          <div className="hm-about__text">
+            <p className="hm-eyebrow">About HighCareMentor</p>
+            <h2 className="hm-h2 hm-about__title">Your CEE Preparation, Organised in One Place</h2>
+            <p className="hm-about__body">
+              HighCareMentor is a modern learning platform designed for Class 11 &amp; 12 students preparing for the
+              CEE. We combine expert guidance, structured resources and smart practice tools to help you achieve your
+              medical dream.
+            </p>
+            <Link to={PATHS.about} className="hm-btn hm-btn--solid">
+              Know More <FiArrowRight aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="hm-about__stetho">
+            <ImageSlot image={IMAGES.stethoscope} alt="" />
+          </div>
+
+          <div className="hm-why">
+            <ImageSlot image={IMAGES.building} alt="" className="hm-why__bg" />
+            <div className="hm-why__content">
+              <h3 className="hm-why__title">
+                <FiSun aria-hidden="true" /> Why Choose Us?
+              </h3>
+              <ul className="hm-why__list">
+                {WHY.map((text) => (
+                  <li key={text} className="hm-why__item">
+                    <FiCheckCircle aria-hidden="true" />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------- See it in action ---------------- */}
+        <section className="hm-container">
+          <div className="hm-action">
+            <div className="hm-action__text">
+              <p className="hm-eyebrow hm-eyebrow--light">See It in Action</p>
+              <h2 className="hm-h2 hm-action__title">Explore the HighCareMentor Learning Experience</h2>
+              <p className="hm-action__sub">
+                From notes to mock tests — see how easy and effective your preparation can be.
+              </p>
+              <button type="button" className="hm-btn hm-btn--white" onClick={() => setVideoOpen(true)}>
+                Watch Platform Tour <FiPlay aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="hm-action__media">
+              <ImageSlot image={IMAGES.laptop} alt="HighCareMentor dashboard" />
+              <button
+                type="button"
+                className="hm-action__play"
+                aria-label="Play platform tour"
+                onClick={() => setVideoOpen(true)}
+              >
+                <FiPlay />
+              </button>
+            </div>
+
+            <ul className="hm-action__features">
+              {ACTION_FEATURES.map(({ Icon, title, text, to }) => {
+                const content = (
+                  <>
+              <Icon className="hm-action__feature-icon" aria-hidden="true" />
+           <div>
+          <h3 className="hm-action__feature-title">{title}</h3>
+          <p className="hm-action__feature-text">{text}</p>
+         </div>
+          </>
+  );
+  return (
+    <li key={title} className="hm-action__feature">
+      {to ? <Link to={to} className="hm-action__feature-link">{content}</Link> : content}
+    </li>
+  );
+})}
+            </ul>
+          </div>
+        </section>
+
+        {/* ---------------- Steps ---------------- */}
+        <section className="hm-container hm-steps">
+          <h2 className="hm-h3 hm-steps__heading">Start Your Preparation in Three Simple Steps</h2>
+          <div className="hm-steps__row">
+            <ol className="hm-steps__list">
+              {STEPS.map((s, i) => (
+                <li key={s.n} className="hm-step">
+                  <span className="hm-step__num">{s.n}</span>
+                  <div>
+                    <h3 className="hm-step__title">{s.title}</h3>
+                    <p className="hm-step__text">{s.text}</p>
+                  </div>
+                  {i < STEPS.length - 1 && <FiArrowRight className="hm-step__arrow" aria-hidden="true" />}
+                </li>
+              ))}
+            </ol>
+            <p className="hm-script">
+              Your Success
+              <br />
+              Our Priority
+            </p>
+          </div>
+        </section>
+
+        {/* ---------------- Testimonials ---------------- */}
+        <section className="hm-container hm-testi">
+          <ImageSlot image={IMAGES.leafLeft} alt="" className="hm-testi__leaf hm-testi__leaf--left" />
+          <ImageSlot image={IMAGES.leafRight} alt="" className="hm-testi__leaf hm-testi__leaf--right" />
+
+          <h2 className="hm-h3 hm-testi__heading">What Our Students Say</h2>
+          <div className="hm-testi__grid">
+            {TESTIMONIALS.map((t) => (
+              <figure key={t.name} className="hm-testi__card">
+                <ImageSlot image={t.image} alt={t.name} className="hm-testi__avatar hm-slot--small" />
+                <div>
+                  <blockquote className="hm-testi__quote">“{t.quote}”</blockquote>
+                  <figcaption className="hm-testi__who">
+                    <strong>– {t.name}</strong>
+                    <span>{t.rank}</span>
+                  </figcaption>
+                </div>
+              </figure>
+            ))}
+
+            <div className="hm-impact">
+              <FaTrophy className="hm-impact__icon" aria-hidden="true" />
+              <p className="hm-impact__title">Our Impact</p>
+              <p className="hm-impact__number">10K+</p>
+              <p className="hm-impact__label">Students Empowered</p>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------- CTA banner ---------------- */}
+        <section className="hm-container">
+          <div className="hm-cta">
+             <img src={mountain} alt="Mountain landscape" className="hm-cta__img" />
+            <div className="hm-cta__text">
+              <h2 className="hm-cta__title">Ready to Begin Your CEE Preparation?</h2>
+              <p className="hm-cta__sub">Join thousands of successful students today.</p>
+            </div>
+            <Link to={PATHS.enroll} className="hm-btn hm-btn--white hm-btn--lg">
+              Enroll Now <FiArrowRight aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      </main>
+
+      <Footer />
+
+      {videoOpen && <VideoModal onClose={() => setVideoOpen(false)} />}
+    </div>
+  );
+}

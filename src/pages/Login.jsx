@@ -1,132 +1,484 @@
-import React, { useState } from "react";
-import { Navigate, Link } from "react-router-dom";
-import { useAuth } from "../../context/authProvider";
+import { useState, useRef, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  FiBookOpen,
+  FiSearch,
+  FiMenu,
+  FiX,
+  FiChevronDown,
+  FiMail,
+  FiArrowRight,
+} from "react-icons/fi";
+import {
+  FaYoutube,
+  FaDiscord,
+  FaFacebook,
+  FaInstagram,
+  FaXTwitter,
+} from "react-icons/fa6";
 import "../Css/Login.css";
-import logo from "../assets/logo.png";
+import { useAuth } from "../../context/authProvider"; // <-- adjust path to your AuthProvider
 
-export default function Login() {
-  const { handleLogin, user } = useAuth();
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+/* ------------------------------------------------------------------ */
+/*  EDIT ME: images and paths                                          */
+/* ------------------------------------------------------------------ */
+import heroImg from "../assets/logo.png";
+const HERO_IMAGE = heroImg;
 
-  if (user !== null) {
-    return <Navigate to="/QuizSelection" />;
-  }
+const PATHS = {
+  home: "/",
+  contact: "/contact",
+  enroll: "/enroll",
+  search: "/search",
+  login: "/login",
+  afterLogin: "/QuizSelection",
+};
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    await handleLogin(e, email);
-    setSent(true);
+// Must match "OTP length" in Supabase Dashboard > Auth > Providers > Email.
+const CODE_LENGTH = 8;
+const RESEND_SECONDS = 30;
+
+const NAV_ITEMS = [
+  { label: "Home", to: "/" },
+  { label: "About", to: "/about" },
+  {
+    label: "Features",
+    items: [
+      { label: "Example 1", to: "/features/1" },
+      { label: "Example 2", to: "/features/2" },
+      { label: "Example 3", to: "/features/3" },
+    ],
+  },
+  {
+    label: "Resources",
+    items: [
+      { label: "Example 1", to: "/resources/1" },
+      { label: "Example 2", to: "/resources/2" },
+      { label: "Example 3", to: "/resources/3" },
+    ],
+  },
+  { label: "Contact", to: "/contact" },
+];
+
+const FOOTER_QUICK_LINKS = [
+  { label: "Home", to: "/" },
+  { label: "About", to: "/about" },
+  { label: "Features", to: "/features/1" },
+  { label: "Contact", to: "/contact" },
+];
+
+const FOOTER_RESOURCES = [
+  { label: "Notes", to: "/resources/1" },
+  { label: "MCQs", to: "/resources/2" },
+  { label: "Videos", to: "/resources/3" },
+  { label: "Results", to: "/results" },
+];
+
+const SOCIALS = [
+  { label: "YouTube", href: "#", Icon: FaYoutube },
+  { label: "Discord", href: "#", Icon: FaDiscord },
+  { label: "Facebook", href: "#", Icon: FaFacebook },
+  { label: "Instagram", href: "#", Icon: FaInstagram },
+  { label: "X", href: "#", Icon: FaXTwitter },
+];
+
+const CONTACT_EMAIL = "highcarementor@gmail.com";
+
+/* ------------------------------------------------------------------ */
+/*  Small pieces                                                       */
+/* ------------------------------------------------------------------ */
+
+function Logo() {
+  return (
+    <Link to={PATHS.home} className="logo" aria-label="HighCareMentor home">
+      <FiBookOpen className="logo__icon" aria-hidden="true" />
+      <span className="logo__text">
+        <span className="logo__name">HighCareMentor</span>
+        <span className="logo__tagline">Learn · Practice · Excel</span>
+      </span>
+    </Link>
+  );
+}
+
+function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const navRef = useRef(null);
+
+  useEffect(() => {
+    function handleClick(e) {
+      if (navRef.current && !navRef.current.contains(e.target)) {
+        setOpenDropdown(null);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  function closeAll() {
+    setMenuOpen(false);
+    setOpenDropdown(null);
   }
 
   return (
-    <div className="login-wrap">
+    <header className="navbar" ref={navRef}>
+      <div className="navbar__inner">
+        <Logo />
 
-      {/* ── Left branding panel ── */}
-      <div className="login-left">
-        <img
-          src={logo}
-          alt="HighCareMentor logo"
-          className="login-left-logo"
-        />
-        <div className="login-brand-name">HighCareMentor</div>
-        <div className="login-brand-sub">
-          CEE mentorship &amp; guided exam preparation
-        </div>
-        <div className="login-divider" />
-        <div className="login-feature">
-          <div className="login-feature-dot" />
-          <span>Chapterwise &amp; weekly MCQ practice</span>
-        </div>
-        <div className="login-feature">
-          <div className="login-feature-dot" />
-          <span>Expert notes &amp; one-shot videos</span>
-        </div>
-        <div className="login-feature">
-          <div className="login-feature-dot" />
-          <span>Personalized study guidance</span>
-        </div>
-        <div className="login-feature">
-          <div className="login-feature-dot" />
-          <span>Doubt solving &amp; mentor support</span>
+        <nav
+          className={`navbar__menu ${menuOpen ? "navbar__menu--open" : ""}`}
+          aria-label="Main"
+        >
+          <ul className="navbar__list">
+            {NAV_ITEMS.map((item) =>
+              item.items ? (
+                <li
+                  key={item.label}
+                  className={`navbar__item navbar__item--dropdown ${
+                    openDropdown === item.label ? "navbar__item--open" : ""
+                  }`}
+                >
+                  <button
+                    type="button"
+                    className="navbar__link navbar__link--button"
+                    aria-expanded={openDropdown === item.label}
+                    onClick={() =>
+                      setOpenDropdown(
+                        openDropdown === item.label ? null : item.label
+                      )
+                    }
+                  >
+                    {item.label}
+                    <FiChevronDown className="navbar__chevron" aria-hidden="true" />
+                  </button>
+                  <ul className="dropdown">
+                    {item.items.map((sub) => (
+                      <li key={sub.label}>
+                        <Link to={sub.to} className="dropdown__link" onClick={closeAll}>
+                          {sub.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ) : (
+                <li key={item.label} className="navbar__item">
+                  <Link to={item.to} className="navbar__link" onClick={closeAll}>
+                    {item.label}
+                  </Link>
+                </li>
+              )
+            )}
+          </ul>
+
+          <div className="navbar__actions navbar__actions--menu">
+            <Link to={PATHS.login} className="btn btn--outline" onClick={closeAll}>
+              Login
+            </Link>
+            <Link to={PATHS.enroll} className="btn btn--solid" onClick={closeAll}>
+              Enroll Now <FiArrowRight aria-hidden="true" />
+            </Link>
+          </div>
+        </nav>
+
+        <div className="navbar__actions navbar__actions--bar">
+          <Link to={PATHS.search} className="navbar__search" aria-label="Search">
+            <FiSearch />
+          </Link>
+          <Link to={PATHS.login} className="btn btn--outline navbar__desktop-only">
+            Login
+          </Link>
+          <Link to={PATHS.enroll} className="btn btn--solid navbar__desktop-only">
+            Enroll Now <FiArrowRight aria-hidden="true" />
+          </Link>
+          <button
+            type="button"
+            className="navbar__toggle"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? <FiX /> : <FiMenu />}
+          </button>
         </div>
       </div>
+    </header>
+  );
+}
 
-      {/* ── Right form panel ── */}
-      <div className="login-right">
+function Footer() {
+  return (
+    <footer className="footer">
+      <div className="footer__inner">
+        <div className="footer__brand">
+          <Logo />
+        </div>
 
-        {!sent ? (
-          <div className="login-form-box">
-            <span className="login-badge">Beta — Closed Access</span>
-            <h1 className="login-heading">Welcome back</h1>
-            <p className="login-subheading">
-              Enter your registered email to receive a magic login link.
-            </p>
+        <div className="footer__col">
+          <h3 className="footer__heading">Quick Links</h3>
+          <ul className="footer__list">
+            {FOOTER_QUICK_LINKS.map((l) => (
+              <li key={l.label}>
+                <Link to={l.to} className="footer__link">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-            <form onSubmit={handleSubmit}>
-              <label className="login-label" htmlFor="loginEmail">
-                Email address
-              </label>
-              <div className="login-input-wrap">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="4" width="20" height="16" rx="2" />
-                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                </svg>
-                <input
-                  className="login-input"
-                  id="loginEmail"
-                  type="email"
-                  placeholder="yourname@gmail.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
+        <div className="footer__col">
+          <h3 className="footer__heading">Resources</h3>
+          <ul className="footer__list">
+            {FOOTER_RESOURCES.map((l) => (
+              <li key={l.label}>
+                <Link to={l.to} className="footer__link">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-              <button type="submit" className="login-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m22 2-7 20-4-9-9-4Z" />
-                  <path d="M22 2 11 13" />
-                </svg>
-                Send magic link
-              </button>
-            </form>
+        <div className="footer__col footer__col--contact">
+          <h3 className="footer__heading">Get in Touch</h3>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="footer__email">
+            <FiMail aria-hidden="true" /> {CONTACT_EMAIL}
+          </a>
+          <div className="footer__socials">
+            {SOCIALS.map(({ label, href, Icon }) => (
+              <a key={label} href={href} className="footer__social" aria-label={label}>
+                <Icon />
+              </a>
+            ))}
+          </div>
+        </div>
 
-            <div className="login-note">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}>
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 16v-4M12 8h.01" />
-              </svg>
-              Only registered students can log in. Make sure to use the email you signed up with.
-            </div>
+        <p className="footer__quote">Together towards a brighter medical future.</p>
+      </div>
 
-            {/* ── Payment CTA ── */}
-            <div className="login-payment-cta">
-              <span>New here?</span>
-              <Link to="/payment" className="login-payment-link">
-                Get access — NPR 999 →
+      <div className="footer__bottom">
+        <span>© {new Date().getFullYear()} HighCareMentor. All rights reserved.</span>
+        <span>Built with <span className="footer__heart">♥</span> for CEE Aspirants</span>
+      </div>
+    </footer>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Login page: step 1 = email, step 2 = code                          */
+/* ------------------------------------------------------------------ */
+
+export default function Login() {
+  const navigate = useNavigate();
+  const { user, loading, sendCode, verifyCode, authError } = useAuth();
+
+  const [step, setStep] = useState("email"); // "email" | "code"
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [localError, setLocalError] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+
+  // Already logged in (or just logged in): leave this page.
+  useEffect(() => {
+    if (user) navigate(PATHS.afterLogin, { replace: true });
+  }, [user, navigate]);
+
+  // Resend cooldown timer.
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  const cleanEmail = email.trim().toLowerCase();
+  const shownError = localError || authError || "";
+
+  async function handleSendCode(e) {
+    e.preventDefault();
+    setLocalError("");
+
+    if (!cleanEmail) return setLocalError("Enter your email.");
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail))
+      return setLocalError("Enter a valid email address.");
+
+    const ok = await sendCode(cleanEmail);
+    if (ok) {
+      setStep("code");
+      setCode("");
+      setCooldown(RESEND_SECONDS);
+    }
+  }
+
+  async function handleVerify(e) {
+    e.preventDefault();
+    setLocalError("");
+
+    if (code.length !== CODE_LENGTH)
+      return setLocalError(`Enter the ${CODE_LENGTH}-digit code.`);
+
+    // On success, onAuthStateChange sets `user` and the effect above navigates.
+    await verifyCode(cleanEmail, code);
+  }
+
+  async function handleResend() {
+    if (cooldown > 0 || loading) return;
+    setLocalError("");
+    const ok = await sendCode(cleanEmail);
+    if (ok) {
+      setCode("");
+      setCooldown(RESEND_SECONDS);
+    }
+  }
+
+  function handleChangeEmail() {
+    setStep("email");
+    setCode("");
+    setLocalError("");
+  }
+
+  return (
+    <div className="login-page">
+      <Navbar />
+
+      <main className="login-main">
+        {/* Left: form */}
+        <section className="login-panel">
+          <div className="login-card">
+            <h1 className="login-card__title">Login</h1>
+
+            {step === "email" ? (
+              <form className="login-form" onSubmit={handleSendCode} noValidate>
+                <div className="field">
+                  <label htmlFor="login-email" className="field__label">
+                    Email
+                  </label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    className={`field__input ${shownError ? "field__input--error" : ""}`}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    inputMode="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    aria-invalid={Boolean(shownError)}
+                    disabled={loading}
+                  />
+                  {shownError && <p className="field__error">{shownError}</p>}
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn btn--solid btn--block"
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <>
+                      <span className="spinner" aria-hidden="true" />
+                      Sending code…
+                    </>
+                  ) : (
+                    <>
+                      Send code <FiArrowRight aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+              </form>
+            ) : (
+              <form className="login-form" onSubmit={handleVerify} noValidate>
+                <p>
+                  We sent a {CODE_LENGTH}-digit code to <strong>{cleanEmail}</strong>.
+                  Check Spam if it is not in your inbox.
+                </p>
+
+                <div className="field">
+                  <label htmlFor="login-code" className="field__label">
+                    Code
+                  </label>
+                  <input
+                    id="login-code"
+                    type="text"
+                    className={`field__input ${shownError ? "field__input--error" : ""}`}
+                    placeholder={"0".repeat(CODE_LENGTH)}
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={CODE_LENGTH}
+                    value={code}
+                    onChange={(e) =>
+                      setCode(e.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH))
+                    }
+                    aria-invalid={Boolean(shownError)}
+                    disabled={loading}
+                    autoFocus
+                  />
+                  {shownError && <p className="field__error">{shownError}</p>}
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn btn--solid btn--block"
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <>
+                      <span className="spinner" aria-hidden="true" />
+                      Verifying…
+                    </>
+                  ) : (
+                    <>
+                      Login <FiArrowRight aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+
+                <div className="login-form__row">
+                  <button
+                    type="button"
+                    className="login-form__forgot"
+                    onClick={handleResend}
+                    disabled={cooldown > 0 || loading}
+                  >
+                    {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
+                  </button>
+                  <button
+                    type="button"
+                    className="login-form__forgot"
+                    onClick={handleChangeEmail}
+                    disabled={loading}
+                  >
+                    Change email
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <p className="login-card__access">
+              Don't have access?{" "}
+              <Link to={PATHS.contact} className="login-card__access-link">
+                Contact us
               </Link>
-            </div>
-
-          </div>
-
-        ) : (
-          <div className="login-form-box login-success">
-            <div className="login-success-icon">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="4" width="20" height="16" rx="2" />
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-              </svg>
-            </div>
-            <h3>Check your Gmail</h3>
-            <p>
-              We've sent a magic link to <strong>{email}</strong>.
-              Click it to sign in — make sure to open it on the same device.
             </p>
           </div>
-        )}
+        </section>
 
-      </div>
+        {/* Right: hero image */}
+        <aside className="login-hero" aria-hidden={HERO_IMAGE ? undefined : "true"}>
+          <div className="login-hero__arc" />
+          {HERO_IMAGE ? (
+            <img src={HERO_IMAGE} alt="Student preparing for the CEE" className="login-hero__img" />
+          ) : (
+            <div className="login-hero__placeholder">
+              <strong>Hero image</strong>
+              <span>800 × 900 px</span>
+              <span>PNG (transparent) or JPG</span>
+            </div>
+          )}
+        </aside>
+      </main>
+
+      <Footer />
     </div>
   );
 }

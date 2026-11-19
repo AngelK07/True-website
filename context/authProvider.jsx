@@ -27,19 +27,29 @@ export default function AuthProvider({children}){
 
     return () => subscription.unsubscribe()
 }, [])
-const handleLogin = async (e,email) => {
-    e.preventDefault()
-    setloading(true)
-const { error } = await supabaseClient.auth.signInWithOtp({
-  email,
-  options: {
-    emailRedirectTo: `${window.location.origin}/verify`
-  }
-})
-    if(error){
-        alert(error.error_description || error.message)
-    }
-    setloading(false)
+const sendCode = async (email) => {
+  setloading(true)
+  setautherror(null)
+  const { error } = await supabaseClient.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false },
+  })
+  setloading(false)
+  if (error) setautherror(error.message)
+  return !error
+}
+
+const verifyCode = async (email, token) => {
+  setloading(true)
+  setautherror(null)
+  const { error } = await supabaseClient.auth.verifyOtp({
+    email,
+    token,
+    type: "email",
+  })
+  setloading(false)
+  if (error) setautherror(error.message)
+  return !error
 }
 const handleLogout = async () => {
     await supabaseClient.auth.signOut()
@@ -48,7 +58,7 @@ const handleLogout = async () => {
     setverifying(false)
 }
 return(
-    <AuthContext.Provider value={{user,loading,handleLogin,handleLogout,verifyiing,authError,authSuccess}}>
+    <AuthContext.Provider value={{user,loading,sendCode,verifyCode,handleLogout,verifyiing,authError,authSuccess}}>
 {children}</AuthContext.Provider>
 )
 }

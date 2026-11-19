@@ -4,7 +4,18 @@ import supabaseClient from "../../API/supabase";
 import logo from "../assets/logo.png";
 import '../Css/Quiz.css';
 
-// CEE new syllabus chapter weightage for 50-question subject-only practice
+/* ---------- config ---------- */
+
+const NEGATIVE_MARKING = 0.25;
+
+// What Result gets as test_type for the 100-mark CEE mock.
+// If quiz_attempts has a CHECK/enum on test_type, change this to a value it accepts.
+const RESULT_TYPE_FOR_MOCK = 'cee_mock';
+
+// 100-mark CEE mock: 20 per subject, spread across chapters by CHAPTER_WEIGHTS
+const MOCK_SPLIT = { Physics: 20, Chemistry: 20, Zoology: 20, Botany: 20, MAT: 20 };
+
+// CEE new syllabus chapter weightage. Only the ratios matter: counts are scaled to whatever total is asked for.
 const CHAPTER_WEIGHTS = {
   Physics: {
     "Mechanics": 10,
@@ -12,8 +23,6 @@ const CHAPTER_WEIGHTS = {
     "Waves and Optics": 8,
     "Current Electricity and Magnetism": 9,
     "Modern Physics": 12,
-    // Electrostatics is not a separate chapter in your syllabus object
-    // so its 4 questions are absorbed into Modern Physics → bumped to 12, rest stays 50 total
   },
   Chemistry: {
     "Physical Chemistry": 17,
@@ -49,144 +58,203 @@ const CHAPTER_WEIGHTS = {
     "Logical Sequencing": 10,
     "Spatial Relation/Abstract Reasoning": 10,
   },
+};
+
+/* ---------- helpers ---------- */
+
+// Fisher-Yates. The old sort(() => Math.random() - 0.5) is biased.
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
 
-const TimerDisplay = ({ timeLeft, setTimeLeft, onTimeUp }) => {
-  const timerRef = useRef(null);
+// Scale weights to exactly `total` questions (largest-remainder rounding)
+function allocate(weights, total) {
+  const entries = Object.entries(weights);
+  const sum = entries.reduce((acc, [, w]) => acc + w, 0);
+  const raw = entries.map(([k, w]) => [k, (w * total) / sum]);
+  const out = raw.map(([k, r]) => [k, Math.floor(r)]);
+  let remaining = total - out.reduce((acc, [, n]) => acc + n, 0);
+  const order = raw
+    .map(([, r], i) => [i, r - Math.floor(r)])
+    .sort((a, b) => b[1] - a[1]);
+  for (let j = 0; j < remaining; j++) out[order[j % order.length][0]][1] += 1;
+  return Object.fromEntries(out);
+}
 
-  useEffect(() => {
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current);
-          onTimeUp();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timerRef.current);
-  }, []);
+// Random questions for one subject, spread across chapters by weight
+async function fetchWeighted(subjectName, total) {
+  const weights = CHAPTER_WEIGHTS[subjectName];
+  if (!weights) throw new Error(`No chapter weights for ${subjectName}`);
 
-  const formatTimer = (s) => {
-    const hrs = Math.floor(s / 3600);
-    const mins = Math.floor((s % 3600)/60);
-    const sec = s % 60;
-    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-  };
+  const plan = Object.entries(allocate(weights, total)).filter(([, n]) => n > 0);
 
-  return (
-    <div className={`qz-timer ${timeLeft < 60 ? 'urgent' : ''}`}>
-      {formatTimer(timeLeft)}
-    </div>
+  const results = await Promise.all(
+    plan.map(([chapterName, n]) =>
+      supabaseClient.rpc('get_random_questions', {
+        p_subject: subjectName,
+        p_chapter: chapterName,
+        p_section: null,
+        p_limit: n * 2, // small pool so a short chapter can be topped up from the spare rows
+      })
+    )
   );
-};
+  if (results.every(r => r.error)) throw results[0].error;
 
-const QuestionPalette = ({ statuses, current, onJump, isOpen, onClose }) => {
-  const grid = (
-    <div className="qz-palette-grid">
-      {statuses.map((status, i) => (
-        <button
-          key={i}
-          onClick={() => { onJump(i); onClose && onClose(); }}
-          className={`qz-palette-num ${status} ${i === current ? 'current' : ''}`}
-        >
-          {i + 1}
-        </button>
-      ))}
-    </div>
-  );
+  const picked = [];
+  const spare = [];
+  results.forEach((res, i) => {
+    if (res.error || !res.data) return;
+    const need = plan[i][1];
+    const rows = shuffle(res.data);
+    picked.push(...rows.slice(0, need));
+    spare.push(...rows.slice(need));
+  });
+  if (picked.length < total) picked.push(...shuffle(spare).slice(0, total - picked.length));
+  return picked;
+}
 
-  const sidebar = (
-    <div className="qz-palette-sidebar" style={{ display: window.innerWidth >= 768 ? 'block' : 'none' }}>
-      <div className="qz-palette-header">Question Palette</div>
-      <div className="qz-legend" style={{ padding: '10px 16px 0' }}>
-        <div className="qz-legend-item"><div className="qz-legend-dot" style={{ background: '#9ca3af' }}></div>Not visited</div>
-        <div className="qz-legend-item"><div className="qz-legend-dot" style={{ background: '#fff', border: '1px solid #ccc' }}></div>Seen</div>
-        <div className="qz-legend-item"><div className="qz-legend-dot" style={{ background: '#22c55e' }}></div>Answered</div>
-        <div className="qz-legend-item"><div className="qz-legend-dot" style={{ background: '#eab308' }}></div>Skipped</div>
-      </div>
-      {grid}
-    </div>
-  );
+function formatTimer(s) {
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
 
-  const drawer = isOpen && (
-    <div className="qz-drawer" style={{ display: window.innerWidth < 768 ? 'block' : 'none' }}>
-      <div className="qz-drawer-header">
-        <span>Question Palette</span>
-        <button className="qz-drawer-close" onClick={onClose}>✕</button>
-      </div>
-      {grid}
-    </div>
-  );
+/* ---------- small pieces ---------- */
 
-  return <>{sidebar}{drawer}</>;
-};
+const ClockIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+  </svg>
+);
+const SendIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" />
+  </svg>
+);
+const BookmarkIcon = ({ filled }) => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6 3h12v18l-6-4-6 4z" />
+  </svg>
+);
 
-  //For the images one
-  function QuizImage({ mcq_id }) {
+// Question figure, same behaviour as before: hides itself if the image does not exist
+function QuizImage({ mcq_id }) {
   const [hasImage, setHasImage] = useState(true);
-   useEffect(() => {
-    setHasImage(true);  // reset when question changes
-  }, [mcq_id]);
-
-
+  useEffect(() => { setHasImage(true); }, [mcq_id]);
   if (!hasImage) return null;
-
   return (
     <div className="qz-img-wrap">
       <img
         src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/mcq_images/${mcq_id}.png`}
         alt="Question figure"
         className="qz-img"
-        onError={(e) => {
-          setHasImage(false);
-        }}
+        onError={() => setHasImage(false)}
       />
     </div>
   );
 }
 
+function Legend() {
+  return (
+    <div className="qz-legend">
+      <div className="qz-legend-item"><span className="qz-dot answered" />Answered</div>
+      <div className="qz-legend-item"><span className="qz-dot marked" />Marked for review</div>
+      <div className="qz-legend-item"><span className="qz-dot skipped" />Skipped</div>
+      <div className="qz-legend-item"><span className="qz-dot not_visited" />Not answered</div>
+    </div>
+  );
+}
+
+/* ---------- page ---------- */
 
 export default function QuizLogic() {
   const navigate = useNavigate();
   const location = useLocation();
-  // modelNo will be set when coming from CEE mode
-  const { subject, chapter, section, test_label, username, } = location.state || {};
+  const state = location.state || {};
+  const { subject, chapter, section, test_label, username, test_type, count } = state;
+
+  const isMock = test_type === 'cee_mock';
+  const isCEE = test_type === 'CEE' || subject === 'CEE';
+  const isWeekly = test_type === 'weekly' || subject === 'Weekly';
+  const isFixedPaper = isCEE || isWeekly;
+
+  const durationSec = state.durationSec ?? (isFixedPaper ? 10800 : 2700);
+  const questionTarget = isMock ? 100 : (count || 50);
 
   const [question, setQuestion] = useState([]);
   const [current, setCurrent] = useState(0);
-  const [submitted, setSubmitted] = useState(false);
   const [answers, setAnswers] = useState({});
+  const [marked, setMarked] = useState({});
+  const [questionStatuses, setQuestionStatuses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [quizStarted, setQuizStarted] = useState(false);
-  const [questionStatuses, setQuestionStatuses] = useState([]);
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(durationSec);
 
-  const isCEE = subject === 'CEE';
-  const isWeekly = subject === 'Weekly';
-  const [timeLeft, setTimeLeft] = useState((isWeekly || isCEE) ? 10800 : 2700);
+  const deadlineRef = useRef(null);
+  const submittedRef = useRef(false);
+  const stripRef = useRef(null);
+
+  const title = isMock
+    ? 'CEE Mock Test'
+    : isCEE ? `CEE Model ${test_label}`
+    : isWeekly ? `Weekly Test ${test_label}`
+    : `${subject}${chapter ? ` — ${chapter}` : ''}`;
+
+  /* ----- status helpers ----- */
 
   const updateStatus = (index, status) => {
     setQuestionStatuses(prev => {
       const updated = [...prev];
-      if (updated[index] === 'answered' && status === 'seen') return updated;
+      if (updated[index] === 'answered' && status !== 'answered') return updated;
       updated[index] = status;
       return updated;
     });
   };
 
+  // First question used to stay "not visited" until you moved away. This marks it seen on load too.
   useEffect(() => {
-    if (questionStatuses[current] === 'not_visited') {
-      updateStatus(current, 'seen');
-    }
-  }, [current]);
+    setQuestionStatuses(prev =>
+      prev[current] === 'not_visited' ? prev.map((s, i) => (i === current ? 'seen' : s)) : prev
+    );
+  }, [current, questionStatuses.length]);
 
-  const jumpTo = (index) => {
-    setCurrent(index);
-    setPaletteOpen(false);
-  };
+  /* ----- timer: deadline based, so a throttled background tab cannot slow it down ----- */
+
+  useEffect(() => {
+    if (!quizStarted) return;
+    deadlineRef.current = Date.now() + timeLeft * 1000;
+    const id = setInterval(() => {
+      const left = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
+      setTimeLeft(left);
+    }, 500);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quizStarted]);
+
+  // Auto-submit at 0. Runs from the latest render, so it sees the real answers.
+  useEffect(() => {
+    if (quizStarted && timeLeft <= 0) finish(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeLeft, quizStarted]);
+
+  /* ----- keep the active chip visible in the mobile slider ----- */
+
+  useEffect(() => {
+    const el = stripRef.current?.querySelector('.qz-chip.current');
+    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [current, question.length]);
+
+  /* ----- actions ----- */
+
+  const jumpTo = (index) => setCurrent(index);
 
   const handleAnswer = (opt) => {
     if (submitted) return;
@@ -194,229 +262,262 @@ export default function QuizLogic() {
     updateStatus(current, 'answered');
   };
 
-  const handleNext = () => {
-    if (!answers[question[current].mcq_id] && questionStatuses[current] !== 'answered') {
-      updateStatus(current, 'skipped');
-    }
-    setCurrent(c => c + 1);
+  const toggleMark = () => {
+    const id = question[current].mcq_id;
+    setMarked(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handlePrev = () => setCurrent(c => c - 1);
+  const handleNext = () => {
+    if (!answers[question[current].mcq_id]) updateStatus(current, 'skipped');
+    setCurrent(c => Math.min(c + 1, question.length - 1));
+  };
 
-  function handleSubmit() {
-    const confirmed = window.confirm("Are you sure you want to submit? You won't be able to change your answers after submitting.");
-    if (!confirmed) return;
+  const handlePrev = () => setCurrent(c => Math.max(c - 1, 0));
 
+  function finish(auto = false) {
+    if (submittedRef.current || question.length === 0) return;
+
+    if (!auto) {
+      const unanswered = question.length - Object.keys(answers).length;
+      const msg = unanswered > 0
+        ? `You have ${unanswered} unanswered question${unanswered > 1 ? 's' : ''}. Submit anyway? You can't change answers after submitting.`
+        : "Submit your exam? You can't change answers after submitting.";
+      if (!window.confirm(msg)) return;
+    }
+
+    submittedRef.current = true;
     setSubmitted(true);
     setQuizStarted(false);
+
     navigate('/result', {
       state: {
         username,
         questions: question,
-        answers: answers,
-        timeTaken: (isCEE || isWeekly ? 10800 : 2700) - timeLeft,
-        subject, chapter, section, test_label , test_type: isCEE ? 'CEE' : isWeekly ? 'weekly' : 'chapter'
-        
+        answers,
+        timeTaken: durationSec - timeLeft,
+        negativeMarking: NEGATIVE_MARKING,
+        totalMarks: question.length,
+        autoSubmitted: auto,
+        subject, chapter, section, test_label,
+        test_type: isMock ? RESULT_TYPE_FOR_MOCK : isCEE ? 'CEE' : isWeekly ? 'weekly' : 'chapter',
       }
     });
   }
-  
-  async function LoadQuestions() {
-  setLoading(true);
 
-  let data, err;
+  /* ----- loading ----- */
 
-  if (isCEE) {
-    const result = await supabaseClient
-      .from('mcq')
-      .select('*')
-      .eq('test_type', 'CEE')
-      .eq('test_label', test_label)
-      .order('mcq_id', { ascending: true });
-    data = result.data;
-    err = result.error;
+  async function loadQuestions() {
+    setLoading(true);
+    setError(false);
 
-  } else if (isWeekly) {
-    const result = await supabaseClient
-      .from('mcq')
-      .select('*')
-      .eq('test_type', 'weekly')
-      .eq('test_label', test_label)
-      .order('mcq_id', { ascending: true });
-    data = result.data;
-    err = result.error;
+    try {
+      let data;
 
-  } else if (!chapter) {
-    // Subject only → weighted fetch across chapters
-    const weights = CHAPTER_WEIGHTS[subject];
-    if (!weights) {
+      if (isCEE || isWeekly) {
+        const { data: rows, error: err } = await supabaseClient
+          .from('mcq')
+          .select('*')
+          .eq('test_type', isCEE ? 'CEE' : 'weekly')
+          .eq('test_label', test_label)
+          .order('mcq_id', { ascending: true });
+        if (err) throw err;
+        data = rows;
+
+      } else if (isMock) {
+        const parts = await Promise.all(
+          Object.entries(MOCK_SPLIT).map(([subj, n]) => fetchWeighted(subj, n))
+        );
+        data = parts.flat(); // grouped by subject, like a real paper
+
+      } else if (!chapter) {
+        data = await fetchWeighted(subject, questionTarget);
+
+      } else {
+        const { data: rows, error: err } = await supabaseClient.rpc('get_random_questions', {
+          p_subject: subject,
+          p_chapter: chapter,
+          p_section: section || null,
+          p_limit: questionTarget,
+        });
+        if (err) throw err;
+        data = rows;
+      }
+
+      const processed = (data || []).map(q => {
+        const optionsMap = { A: q.option_a, B: q.option_b, C: q.option_c, D: q.option_d };
+        const correctText = optionsMap[q.correct_answer];
+        const base = [q.option_a, q.option_b, q.option_c, q.option_d];
+        // Fixed papers keep the printed A/B/C/D order. Practice modes shuffle.
+        const options = isFixedPaper ? base : shuffle(base);
+        return { ...q, options, correct_answer: correctText };
+      });
+
+      setQuestion(processed);
+      setQuestionStatuses(Array(processed.length).fill('not_visited'));
+      setQuizStarted(processed.length > 0);
+    } catch (e) {
+      console.error('Failed to load questions', e);
       setError(true);
-      setLoading(false);
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    if (!location.state) {
+      navigate('/QuizSelection', { replace: true });
       return;
     }
+    loadQuestions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    const promises = Object.entries(weights).map(([chapterName, limit]) =>
-      supabaseClient
-        .from('mcq')
-        .select('*')
-        .eq('Subject', subject)
-        .eq('Chapter', chapterName)
-        .limit(limit * 3) // fetch 3x so we have pool to randomize from
-    );
+  /* ----- derived ----- */
 
-    const results = await Promise.all(promises);
-    const combined = [];
-
-    results.forEach((res, i) => {
-      if (res.error || !res.data) return;
-      const chapterName = Object.keys(weights)[i];
-      const needed = weights[chapterName];
-      // shuffle and take only what we need
-      const shuffled = res.data.sort(() => Math.random() - 0.5);
-      combined.push(...shuffled.slice(0, needed));
-    });
-
-    // shuffle the final combined array so chapters aren't grouped
-    data = combined.sort(() => Math.random() - 0.5);
-    err = null;
-
-  } else {
-    // Chapter selected (with or without section) → use RPC
-    const result = await supabaseClient.rpc('get_random_questions', {
-      p_subject: subject,
-      p_chapter: chapter,
-      p_section: section || null,
-      p_limit: 50
-    });
-    data = result.data;
-    err = result.error;
-  }
-
-  if (err) {
-    setError(true);
-  } else {
-    const processed = data.map(q => {
-      const optionsMap = { 'A': q.option_a, 'B': q.option_b, 'C': q.option_c, 'D': q.option_d };
-      const correctText = optionsMap[q.correct_answer];
-
-      let options;
-      if (isCEE || isWeekly) {
-        options = [q.option_a, q.option_b, q.option_c, q.option_d];
-      } else {
-        options = [q.option_a, q.option_b, q.option_c, q.option_d].sort(() => Math.random() - 0.5);
-      }
-
-      return { ...q, options, correct_answer: correctText };
-    });
-
-    setQuestion(processed);
-    setQuestionStatuses(Array(processed.length).fill('not_visited'));
-    setQuizStarted(true);
-  }
-  setLoading(false);
-}
-  useEffect(() => { LoadQuestions(); }, []);
-
-  const progress = question.length > 0 ? Math.round((current / question.length) * 100) : 0;
   const optionLabels = ['A', 'B', 'C', 'D'];
+  const q = question[current];
+  const answeredCount = Object.keys(answers).length;
+  const markedCount = Object.values(marked).filter(Boolean).length;
+
+  const chipClass = (i) => {
+    const isMarked = marked[question[i]?.mcq_id];
+    return `qz-chip ${questionStatuses[i] || 'not_visited'} ${isMarked ? 'marked' : ''} ${i === current ? 'current' : ''}`;
+  };
+
+  /* ---------- render ---------- */
 
   return (
     <div className="qz-wrap">
 
-      {/* Header */}
-      <div className="qz-header">
-        <div className="qz-header-left">
-          <img src={logo} alt="HCM" className="qz-logo" />
-          <div>
-            <div className="qz-logo-name">HCM</div>
-            <div className="qz-subject">
-              {isCEE ? `CEE Model ${test_label}` : isWeekly ? `Weekly Test ${test_label}` : `${subject}${chapter ? ` — ${chapter}` : ''}`}
+      <header className="qz-top">
+        <div className="qz-brand">
+          <span className="qz-logo-chip"><img src={logo} alt="HighCareMentor" /></span>
+          <div className="qz-brand-text">
+            <strong>HighCareMentor</strong>
+            <span>{title}</span>
+          </div>
+        </div>
+
+        <div className="qz-top-right">
+          {quizStarted && (
+            <div className={`qz-timer ${timeLeft < 60 ? 'urgent' : ''}`} role="timer" aria-label="Time left">
+              <ClockIcon />
+              <span>{formatTimer(timeLeft)}</span>
             </div>
-          </div>
+          )}
+          <button type="button" className="qz-submit" onClick={() => finish(false)} disabled={!quizStarted}>
+            <SendIcon />
+            <span>Submit Exam</span>
+          </button>
         </div>
-        {quizStarted && !submitted && (
-          <TimerDisplay timeLeft={timeLeft} setTimeLeft={setTimeLeft} onTimeUp={handleSubmit} />
+      </header>
+
+      <div className="qz-layout">
+
+        <section className="qz-main">
+
+          {loading && (
+            <div className="qz-loading">
+              <div className="qz-spinner" />
+              <span>Loading questions…</span>
+            </div>
+          )}
+
+          {error && (
+            <div className="qz-empty">
+              <h3>Could not load questions</h3>
+              <p>Check your connection and try again.</p>
+              <div className="qz-empty-actions">
+                <button type="button" className="qz-btn" onClick={loadQuestions}>Retry</button>
+                <button type="button" className="qz-btn ghost" onClick={() => navigate('/QuizSelection')}>Go back</button>
+              </div>
+            </div>
+          )}
+
+          {!loading && !error && question.length === 0 && (
+            <div className="qz-empty">
+              <h3>No questions available yet</h3>
+              <p>We're still adding questions for this one. Check back soon.</p>
+              <div className="qz-empty-actions">
+                <button type="button" className="qz-btn" onClick={() => navigate('/QuizSelection')}>Go back</button>
+              </div>
+            </div>
+          )}
+
+          {!loading && !error && q && (
+            <div className="qz-card">
+              <div className="qz-card-head">
+                <span className="qz-qpill">Question {current + 1} of {question.length}</span>
+                <button
+                  type="button"
+                  className={`qz-mark ${marked[q.mcq_id] ? 'on' : ''}`}
+                  onClick={toggleMark}
+                  aria-pressed={!!marked[q.mcq_id]}
+                >
+                  <BookmarkIcon filled={!!marked[q.mcq_id]} />
+                  <span>Mark for Review</span>
+                </button>
+              </div>
+
+              <div className="qz-qtext">{q.Questions}</div>
+              <QuizImage mcq_id={q.mcq_id} />
+
+              <div className="qz-options" role="radiogroup" aria-label="Options">
+                {q.options.map((opt, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    role="radio"
+                    aria-checked={answers[q.mcq_id] === opt}
+                    className={`qz-opt ${answers[q.mcq_id] === opt ? 'selected' : ''}`}
+                    onClick={() => handleAnswer(opt)}
+                  >
+                    <span className="qz-opt-label">{optionLabels[i]}</span>
+                    <span className="qz-opt-text">{opt}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Prev / Next. On mobile this docks to the bottom with the question slider above it. */}
+          {question.length > 0 && !error && (
+            <div className="qz-dock">
+              <div className="qz-strip" ref={stripRef} aria-label="Jump to question">
+                {question.map((_, i) => (
+                  <button key={i} type="button" className={chipClass(i)} onClick={() => jumpTo(i)}>
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+              <div className="qz-nav">
+                <button type="button" className="qz-btn ghost" onClick={handlePrev} disabled={current === 0}>← Previous</button>
+                <button type="button" className="qz-btn" onClick={handleNext} disabled={current === question.length - 1}>Next →</button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Desktop palette */}
+        {question.length > 0 && !error && (
+          <aside className="qz-palette">
+            <h2>Question Palette</h2>
+            <div className="qz-palette-grid">
+              {question.map((_, i) => (
+                <button key={i} type="button" className={chipClass(i)} onClick={() => jumpTo(i)}>
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+            <Legend />
+            <div className="qz-counts">
+              <span><strong>{answeredCount}</strong> answered</span>
+              <span><strong>{markedCount}</strong> marked</span>
+              <span><strong>{question.length - answeredCount}</strong> left</span>
+            </div>
+            <p className="qz-rule">Wrong answer: −{NEGATIVE_MARKING} marks</p>
+          </aside>
         )}
       </div>
-
-      {/* Progress */}
-      {question.length > 0 && (
-        <div className="qz-progress-wrap">
-          <div className="qz-progress-info">
-            <span>Question {current + 1} of {question.length}</span>
-            <span>{progress}% complete</span>
-          </div>
-          <div className="qz-progress-bar">
-            <div className="qz-progress-fill" style={{ width: `${progress}%` }}></div>
-          </div>
-        </div>
-      )}
-
-      {/* Content */}
-      <div className="qz-content">
-
-        {loading && (
-          <div className="qz-loading">
-            <div className="qz-spinner"></div>
-            <span>Loading questions...</span>
-          </div>
-        )}
-
-        {error && <p style={{ color: 'red', textAlign: 'center', marginTop: '40px' }}>Failed to load questions. Please go back and try again.</p>}
-
-        {!loading && !error && question.length === 0 && (
-          <div className="qz-empty">
-            <div className="qz-empty-icon">📭</div>
-            <h3>No questions available yet</h3>
-            <p>We're still adding questions for this chapter. Check back soon!</p>
-            <button className="qz-nav-btn" onClick={() => navigate('/QuizSelection')}>Go Back</button>
-          </div>
-        )}
-
-        {!loading && !error && question.length > 0 && (
-          <div className="qz-card">
-            <div className="qz-qnum">Question {current + 1}</div>
-            <div className="qz-qtext">{question[current]?.Questions}</div>
-            <QuizImage mcq_id={question[current]?.mcq_id} />
-            <div className="qz-divider"></div>
-
-            {question[current].options.map((opt, i) => (
-              <button
-                key={i}
-                className={`qz-opt ${answers[question[current].mcq_id] === opt ? 'selected' : ''}`}
-                onClick={() => handleAnswer(opt)}
-              >
-                <span className="qz-opt-label">{optionLabels[i]}</span>
-                {opt}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Legend on mobile */}
-        <div className="qz-legend" style={{ display: window.innerWidth < 768 ? 'flex' : 'none' }}>
-          <div className="qz-legend-item"><div className="qz-legend-dot" style={{ background: '#9ca3af' }}></div>Not visited</div>
-          <div className="qz-legend-item"><div className="qz-legend-dot" style={{ background: '#fff', border: '1px solid #ccc' }}></div>Seen</div>
-          <div className="qz-legend-item"><div className="qz-legend-dot" style={{ background: '#22c55e' }}></div>Answered</div>
-          <div className="qz-legend-item"><div className="qz-legend-dot" style={{ background: '#eab308' }}></div>Skipped</div>
-        </div>
-      </div>
-
-      {/* Fixed Bottom Nav */}
-      <div className="qz-bottom">
-        <button className="qz-nav-btn" onClick={handlePrev} disabled={current === 0}>Prev</button>
-        <button className="qz-palette-btn" onClick={() => setPaletteOpen(true)}>Questions</button>
-        <button className="qz-nav-btn" onClick={handleNext} disabled={current === question.length - 1}>Next</button>
-        {!submitted && <button className="qz-submit-btn" onClick={handleSubmit}>Submit</button>}
-      </div>
-
-      <QuestionPalette
-        statuses={questionStatuses}
-        current={current}
-        onJump={jumpTo}
-        isOpen={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-      />
     </div>
   );
 }
