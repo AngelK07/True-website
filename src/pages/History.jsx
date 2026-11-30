@@ -171,6 +171,7 @@ export default function History() {
         section: attempt.section || null,
         test_type: attempt.test_type,
         test_label: attempt.test_label || null,
+        count: attempt.total,
       },
     });
   }

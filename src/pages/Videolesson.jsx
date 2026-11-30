@@ -1,21 +1,33 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { FiCheck, FiLock, FiChevronRight } from 'react-icons/fi';
-import { supabase } from '../supabaseClient';
+import { FiCheck, FiLock, FiChevronRight, FiArrowLeft, FiArrowRight, FiFileText, FiBookOpen } from 'react-icons/fi';
+import supabaseClient from '../../API/supabase';
+import { useAuth } from '../../context/authProvider';
+import AppSidebar from '../../components/AppSidebar';
 import {
-  embedUrl, thumbUrl, fmtDuration, parseTimestamp, hasAccess, loadPlayerJs, sessionStats,
-} from './videoUtils';
-import './VideoBrowser.css'; // shared tokens
-import './VideoLesson.css';
+  embedUrl, fmtDuration, fmtMinutes, parseTimestamp, hasAccess, unlockRoute,
+  loadPlayerJs, sessionStats, sortParts, categoryLabel, subjectColor,
+} from '../../API/VIdeoutils';
+import { SUBJECTS } from '../lib/exam';
+import '../Css/VideoBrowser.css'; // shared tokens + shell
+import '../Css/Videolesson.css';
+
+// /QuizSelection?subject=&chapter=  (chapter omitted when null, e.g. mixed PYQ)
+function practiceLink(subject, chapter) {
+  const p = new URLSearchParams({ subject });
+  if (chapter) p.set('chapter', chapter);
+  return `/QuizSelection?${p}`;
+}
 
 export default function VideoLesson() {
   const { id } = useParams();
+  const { user, authReady } = useAuth();
+  const userId = user?.id;
 
   const [session, setSession] = useState(null);
-  const [related, setRelated] = useState([]);
-  const [chapters, setChapters] = useState([]);
+  const [chapterData, setChapterData] = useState({ partId: null, list: [] });
   const [progress, setProgress] = useState({});
-  const [accessExpiresAt, setAccessExpiresAt] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [partIndex, setPartIndex] = useState(0);
   const [now, setNow] = useState(0);
   const [jump, setJump] = useState('');
@@ -27,73 +39,64 @@ export default function VideoLesson() {
   const progressRef = useRef({});
   const cur = useRef({ seconds: 0, duration: 0 });
 
-  progressRef.current = progress;
+  // Latest values for player callbacks (declared first so they run before the effects below).
+  useEffect(() => { userIdRef.current = userId || null; }, [userId]);
+  useEffect(() => { progressRef.current = progress; }, [progress]);
 
   // Load session + progress + access
   useEffect(() => {
+    if (!authReady) return;
+    let alive = true;
     (async () => {
       setLoading(true);
-      const { data: { user } } = await supabase.auth.getUser();
-      userIdRef.current = user.id;
-
-      const { data: s } = await supabase
+      // RLS: anon sees only public sessions; parts come back empty when the viewer lacks access.
+      const { data: s } = await supabaseClient
         .from('video_sessions')
-        .select('id,title,category,subject,chapter,is_free,video_parts(id,part_number,title,bunny_video_guid,duration_seconds)')
+        .select('id,title,category,subject,chapter,access_level,video_parts(id,part_number,title,bunny_video_guid,duration_seconds)')
         .eq('id', id)
         .eq('is_published', true)
         .maybeSingle();
 
-      const [prog, prof] = await Promise.all([
-        supabase.from('video_progress')
-          .select('part_id,position_seconds,duration_seconds,is_done,updated_at')
-          .eq('user_id', user.id),
-        supabase.from('profiles').select('access_expires_at').eq('id', user.id).maybeSingle(),
-      ]);
+      const [prog, prof] = userId
+        ? await Promise.all([
+          supabaseClient.from('video_progress')
+            .select('part_id,position_seconds,duration_seconds,is_done,updated_at')
+            .eq('user_id', userId),
+          supabaseClient.from('profiles').select('access_expires_at,role').eq('id', userId).maybeSingle(),
+        ])
+        : [{ data: [] }, { data: null }];
+      if (!alive) return;
 
       const map = Object.fromEntries((prog.data || []).map((p) => [p.part_id, p]));
       setProgress(map);
-      setAccessExpiresAt(prof.data?.access_expires_at || null);
+      setProfile(prof.data || null);
       setSession(s || null);
-
-      if (s) {
-        const parts = [...s.video_parts].sort((a, b) => a.part_number - b.part_number);
-        const stats = sessionStats(s, map);
-        const idx = Math.max(0, parts.findIndex((p) => p.id === stats.resumePart?.id));
-        setPartIndex(idx);
-
-        if (s.subject) {
-          const { data: rel } = await supabase
-            .from('video_sessions')
-            .select('id,title,is_free,video_parts(bunny_video_guid,duration_seconds,part_number)')
-            .eq('is_published', true)
-            .eq('subject', s.subject)
-            .neq('id', s.id)
-            .order('sort_order')
-            .limit(3);
-          setRelated(rel || []);
-        }
-      }
+      // Default part: first part not done, else part 1.
+      if (s) setPartIndex(sessionStats(s, map).defaultIndex);
       setLoading(false);
     })();
-  }, [id]);
+    return () => { alive = false; };
+  }, [id, authReady, userId]);
 
-  const parts = useMemo(
-    () => (session ? [...session.video_parts].sort((a, b) => a.part_number - b.part_number) : []),
-    [session]
-  );
+  const parts = useMemo(() => (session ? sortParts(session.video_parts) : []), [session]);
   const part = parts[partIndex];
-  const allowed = session ? hasAccess(session, accessExpiresAt) : false;
+  const viewer = { user, accessExpiresAt: profile?.access_expires_at, isAdmin: profile?.role === 'admin' };
+  const access = session ? hasAccess(session, viewer) : false;
+  const allowed = access && parts.length > 0;
+  const stats = useMemo(() => (session ? sessionStats(session, progress) : null), [session, progress]);
 
-  // Chapters for current part
+  // Timestamp chapters for the current part (video_chapters)
   useEffect(() => {
-    if (!part) return;
-    supabase
+    if (!part || !allowed) return;
+    const partId = part.id;
+    supabaseClient
       .from('video_chapters')
       .select('id,title,start_seconds')
-      .eq('part_id', part.id)
+      .eq('part_id', partId)
       .order('start_seconds')
-      .then(({ data }) => setChapters(data || []));
-  }, [part?.id]);
+      .then(({ data }) => setChapterData({ partId, list: data || [] }));
+  }, [part?.id, allowed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chapters = allowed && chapterData.partId === part?.id ? chapterData.list : [];
 
   async function save(partId, seconds, duration, done) {
     if (!userIdRef.current || !partId || !duration) return;
@@ -106,11 +109,12 @@ export default function VideoLesson() {
       is_done: done ?? prev?.is_done ?? false,
       updated_at: new Date().toISOString(),
     };
+    progressRef.current = { ...progressRef.current, [partId]: row };
     setProgress((p) => ({ ...p, [partId]: row }));
-    await supabase.from('video_progress').upsert(row, { onConflict: 'user_id,part_id' });
+    await supabaseClient.from('video_progress').upsert(row, { onConflict: 'user_id,part_id' });
   }
 
-  // Player wiring (re-runs per part)
+  // Player wiring (re-runs per part). Resume = setCurrentTime once the player is ready.
   useEffect(() => {
     if (!part || !allowed) return;
     let alive = true;
@@ -162,99 +166,177 @@ export default function VideoLesson() {
     if (sec !== null) { seek(sec); setJump(''); }
   }
 
-  async function toggleDone() {
+  async function markDone() {
+    if (!allowed || !part) return;
     const pr = progress[part.id];
-    const dur = pr?.duration_seconds || part.duration_seconds || cur.current.duration || 1;
-    await save(part.id, pr?.position_seconds || cur.current.seconds || 0, dur, !pr?.is_done);
+    const dur = part.duration_seconds || pr?.duration_seconds || cur.current.duration || 1;
+    const pos = cur.current.seconds || pr?.position_seconds || 0;
+    await save(part.id, pos, dur, true);
   }
 
-  if (loading) return <div className="vl-state">Loading lesson…</div>;
+  /* ---------- render ---------- */
+
+  const shell = (children) => (
+    <div className="vl-shell">
+      <AppSidebar active="videos" bottomNav />
+      <main className="vl-main">{children}</main>
+    </div>
+  );
+
+  if (loading) return shell(<p className="vb-state">Loading lesson…</p>);
   if (!session) {
-    return (
-      <div className="vl-state">
-        Lesson not found. <Link to="/videos">Back to library</Link>
+    return shell(
+      <div className="vl-missing">
+        {user ? (
+          <p>This lesson isn&apos;t available. <Link to="/videos">Back to Videos</Link></p>
+        ) : (
+          <>
+            <FiLock size={28} aria-hidden />
+            <p>Log in to watch this lesson.</p>
+            <Link to="/Login" className="vb-btn">Log in</Link>
+          </>
+        )}
       </div>
     );
   }
 
-  const done = !!progress[part?.id]?.is_done;
+  const done = !!(part && progress[part.id]?.is_done);
+  const isLast = parts.length > 0 && partIndex === parts.length - 1;
   const activeChapter = [...chapters].reverse().find((c) => c.start_seconds <= now);
+  const unlockTo = unlockRoute(session, viewer);
+  const needsLogin = unlockTo === '/Login';
+  const meta = [session.subject, session.chapter, fmtMinutes(part?.duration_seconds)].filter(Boolean).join(' · ');
+  const canPractise = SUBJECTS.includes(session.subject);
 
-  return (
-    <div className="vl-page">
+  return shell(
+    <>
       <nav className="vl-crumbs" aria-label="Breadcrumb">
+        <Link to="/videos" className="vl-back" aria-label="Back to Videos"><FiArrowLeft /></Link>
         <Link to="/videos">Videos</Link>
-        <FiChevronRight aria-hidden />
-        <span>{session.category}</span>
-        {session.subject && (<><FiChevronRight aria-hidden /><span>{session.subject}</span></>)}
-        {session.chapter && (<><FiChevronRight aria-hidden /><span>{session.chapter}</span></>)}
+        {session.subject && (<><span aria-hidden>/</span><span>{session.subject}</span></>)}
+        <span aria-hidden>/</span>
+        <span className="vl-crumb-current" aria-current="page">{session.title}</span>
       </nav>
 
-      <div className="vl-layout">
-        <main className="vl-main">
-          <div className="vl-player">
-            {allowed && part ? (
-              <iframe
-                key={part.id}
-                ref={iframeRef}
-                src={embedUrl(part.bunny_video_guid)}
-                title={session.title}
-                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-              />
-            ) : (
-              <div className="vl-locked">
-                <FiLock size={32} aria-hidden />
-                <h2>This lesson is locked</h2>
-                <p>Get the full-year plan to watch every lesson.</p>
-                <Link to="/payment" className="vl-btn">Unlock for Rs 2,500 / year</Link>
-              </div>
-            )}
-          </div>
+      <div className={`vl-layout ${access ? '' : 'is-locked'}`}>
+        <div className="vl-player">
+          {allowed && part ? (
+            <iframe
+              key={part.id}
+              ref={iframeRef}
+              src={embedUrl(part.bunny_video_guid)}
+              title={`${session.title} · Part ${partIndex + 1}`}
+              allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+            />
+          ) : access ? (
+            <div className="vl-locked">
+              <h2>No video uploaded for this lesson yet.</h2>
+            </div>
+          ) : (
+            <div className="vl-locked">
+              <span className="vl-locked-icon"><FiLock size={26} aria-hidden /></span>
+              <h2>{needsLogin ? 'Log in to watch this video' : 'This video is in the full plan'}</h2>
+              <Link to={unlockTo} className="vb-btn">{needsLogin ? 'Log in' : 'Unlock full plan'}</Link>
+            </div>
+          )}
+        </div>
 
+        <section className="vl-info">
+          <div className="vl-tags">
+            <span className="vl-tag" style={{ background: access ? undefined : subjectColor(session.subject) }}>
+              {allowed && parts.length
+                ? `${categoryLabel(session.category)} · Part ${partIndex + 1} of ${parts.length}`
+                : (session.subject || categoryLabel(session.category))}
+            </span>
+          </div>
           <div className="vl-titlebar">
-            <div>
+            <div className="vl-titles">
               <h1>{session.title}</h1>
-              <p>{[session.subject, session.chapter].filter(Boolean).join(' • ')}</p>
+              {meta && <p>{meta}</p>}
             </div>
-            {allowed && (
-              <button className={`vl-done ${done ? 'is-done' : ''}`} onClick={toggleDone} aria-pressed={done}>
-                <FiCheck aria-hidden /> {done ? 'Done' : 'Mark as done'}
+            <div className="vl-actions">
+              <button
+                type="button"
+                className={`vl-btn ghost ${done ? 'is-done' : ''}`}
+                onClick={markDone}
+                disabled={!allowed || !user || done}
+                title={allowed && !user ? 'Log in to save progress' : undefined}
+              >
+                {done ? <><FiCheck aria-hidden /> Done</> : 'Mark as done'}
               </button>
-            )}
-          </div>
-
-          {parts.length > 1 && (
-            <div className="vl-parts">
-              {parts.map((p, i) => (
+              {!isLast && (
                 <button
-                  key={p.id}
-                  className={`vl-part ${i === partIndex ? 'is-active' : ''}`}
-                  onClick={() => setPartIndex(i)}
+                  type="button"
+                  className="vl-btn"
+                  onClick={() => setPartIndex(partIndex + 1)}
+                  disabled={!allowed}
                 >
-                  <span>{p.title || `Part ${p.part_number}`}</span>
-                  <small>{fmtDuration(p.duration_seconds)}{progress[p.id]?.is_done ? ' • Done' : ''}</small>
+                  {allowed ? `Next: Part ${partIndex + 2}` : 'Next part'} <FiArrowRight aria-hidden />
                 </button>
-              ))}
+              )}
+            </div>
+          </div>
+          {allowed && stats && (
+            <div className="vb-progress vl-session-progress">
+              <div className="vb-bar" role="progressbar" aria-valuenow={stats.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Lesson watched">
+                <i style={{ width: `${stats.pct}%` }} />
+              </div>
+              <small>{stats.pct}% watched{stats.minsLeft > 0 && !stats.allDone ? ` · ${stats.minsLeft} min left` : ''}</small>
             </div>
           )}
-
-          {allowed && session.subject && (
-            <Link to="/QuizSelection" className="vl-practice">
-              Practice {session.chapter || session.subject} questions
-              <FiChevronRight aria-hidden />
-            </Link>
-          )}
-        </main>
+        </section>
 
         <aside className="vl-side">
-          {chapters.length > 0 && allowed && (
-            <section className="vl-panel">
-              <h2>In this lesson</h2>
+          <section className="vl-panel" aria-labelledby="vl-parts-title">
+            <h2 id="vl-parts-title">
+              In this lesson
+              {parts.length > 0 && <span> ({stats.doneCount} of {parts.length} done)</span>}
+            </h2>
+            {parts.length === 0 ? (
+              <p className="vl-panel-note">
+                {access ? 'No parts yet.'
+                  : needsLogin ? 'Log in to see the parts in this lesson.'
+                    : 'Unlock the full plan to see the parts in this lesson.'}
+              </p>
+            ) : (
+              <ol className="vl-parts">
+                {parts.map((p, i) => {
+                  const isDone = !!progress[p.id]?.is_done;
+                  const current = i === partIndex;
+                  return (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        className={`vl-part ${current ? 'is-active' : ''} ${isDone ? 'is-done' : ''}`}
+                        onClick={() => setPartIndex(i)}
+                        disabled={!allowed}
+                        aria-current={current ? 'true' : undefined}
+                      >
+                        <span className="vl-part-mark" aria-hidden>{isDone ? <FiCheck /> : i + 1}</span>
+                        <span className="vl-part-text">
+                          <strong>{p.title || `Part ${p.part_number}`}</strong>
+                          <small>
+                            {[fmtMinutes(p.duration_seconds), current ? 'Now playing' : isDone ? 'Done' : '']
+                              .filter(Boolean).join(' · ')}
+                          </small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+
+          {allowed && chapters.length > 0 && (
+            <section className="vl-panel" aria-labelledby="vl-chapters-title">
+              <h2 id="vl-chapters-title">Chapters in this part</h2>
               <ul className="vl-chapters">
                 {chapters.map((c) => (
                   <li key={c.id}>
                     <button
+                      type="button"
                       className={activeChapter?.id === c.id ? 'is-active' : ''}
                       onClick={() => seek(c.start_seconds)}
                     >
@@ -265,40 +347,43 @@ export default function VideoLesson() {
                 ))}
               </ul>
               <form className="vl-jump" onSubmit={onJump}>
-                <label htmlFor="jump">Jump to a timestamp</label>
+                <label htmlFor="vl-jump">Jump to a timestamp</label>
                 <div>
-                  <input id="jump" value={jump} onChange={(e) => setJump(e.target.value)} placeholder="e.g. 14:32" />
+                  <input id="vl-jump" value={jump} onChange={(e) => setJump(e.target.value)} placeholder="e.g. 14:32" />
                   <button type="submit">Go</button>
                 </div>
               </form>
             </section>
           )}
-
-          {related.length > 0 && (
-            <section className="vl-panel">
-              <h2>Related lessons</h2>
-              <ul className="vl-related">
-                {related.map((r) => {
-                  const rp = [...r.video_parts].sort((a, b) => a.part_number - b.part_number);
-                  const total = rp.reduce((n, p) => n + (p.duration_seconds || 0), 0);
-                  return (
-                    <li key={r.id}>
-                      <Link to={`/videos/${r.id}`}>
-                        <img src={thumbUrl(rp[0]?.bunny_video_guid)} alt="" loading="lazy" />
-                        <div>
-                          <strong>{r.title}</strong>
-                          <small>{total ? `${Math.round(total / 60)} min` : ''}{r.is_free ? ' • Free' : ''}</small>
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-              <Link to="/videos" className="vl-more">View more</Link>
-            </section>
-          )}
         </aside>
+
+        {(canPractise || session.chapter) && (
+          <section className="vl-after" aria-labelledby="vl-after-title">
+            <h2 id="vl-after-title">After this lesson</h2>
+            <div className="vl-after-grid">
+              {canPractise && (
+                <Link to={practiceLink(session.subject, session.chapter)} className="vl-after-card">
+                  <span className="vl-after-icon"><FiFileText aria-hidden /></span>
+                  <span>
+                    <strong>Practise MCQs · {session.chapter || session.subject}</strong>
+                    <small>Test your understanding</small>
+                  </span>
+                  <FiChevronRight aria-hidden />
+                </Link>
+              )}
+              {/* No notes page exists yet, so this links to /notes plain. */}
+              <Link to="/notes" className="vl-after-card">
+                <span className="vl-after-icon"><FiBookOpen aria-hidden /></span>
+                <span>
+                  <strong>Read notes · {session.chapter || session.subject}</strong>
+                  <small>Quick revision</small>
+                </span>
+                <FiChevronRight aria-hidden />
+              </Link>
+            </div>
+          </section>
+        )}
       </div>
-    </div>
+    </>
   );
 }

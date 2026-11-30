@@ -1,210 +1,194 @@
-import React, { useState, useEffect } from "react"
-import { useNavigate, useLocation } from "react-router-dom"
-import { useAuth } from "../../context/authProvider"
-import logo from "../assets/logo.png"
+import { useState, useEffect } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { useAuth } from '../../context/authProvider'
+import supabaseClient from '../../API/supabase'
+import AppSidebar from '../../components/AppSidebar'
+import {
+  SUBJECTS, SYLLABUS, ALL_SUBJECTS, PRACTICE_COUNTS, MOCK_VARIANTS, NEGATIVE_MARKING,
+  subjectSplit, durationFor, fmtDuration, loadSession, clearSession, newId, sessionTitle,
+} from '../lib/exam'
 import '../Css/QuizSelection.css'
-import supabaseClient from "../../API/supabase"
 
-/* ---------- config ---------- */
-
-// Same rate as the old code: 2700s for 50 questions = 54s per question
-const SECONDS_PER_QUESTION = 54
-const PAPER_SECONDS = 10800 // weekly + CEE model papers: 3 hours
-const MOCK_QUESTIONS = 100  // CEE mock: 100 questions x 1 mark = 100 marks
-
-const COUNTS = [25, 50, 75, 100]
-
-const SUBJECTS = [
-  { key: 'Physics', icon: 'physics' },
-  { key: 'Chemistry', icon: 'chemistry' },
-  { key: 'MAT', icon: 'mat' },
-  { key: 'Zoology', icon: 'zoology' },
-  { key: 'Botany', icon: 'botany' },
-]
-
-const EXAM_TYPES = [
-  { id: 'mock', label: 'CEE Mock (100 marks)', icon: 'trophy' },
-  { id: 'subject', label: 'Subject Wise', icon: 'book' },
-  { id: 'topic', label: 'Topic Wise', icon: 'target' },
-  { id: 'weekly', label: 'Weekly Test', icon: 'calendar' },
-  { id: 'model', label: 'Model Paper', icon: 'file' },
-]
-
-// TODO: replace placeholder paths with your real routes
-const NAV = [
-  { label: 'Home', icon: 'home', path: '/dashboard' },
-  { label: 'MCQ Practice', icon: 'check', path: '/QuizSelection', active: true },
-  { label: 'Videos', icon: 'play', path: '/videos' },
-  { label: 'Notes', icon: 'notes', path: '/notes' },
-  { label: 'Results', icon: 'chart', path: '/results' },
-  { label: 'History', icon: 'history', path: '/history' },
-]
-
-/* ---------- icons (inline svg, no extra dependency) ---------- */
-
-const ICONS = {
-  home: <><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></>,
-  check: <><path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></>,
-  play: <polygon points="6 4 20 12 6 20 6 4" />,
-  notes: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>,
-  chart: <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />,
-  history: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></>,
-  bell: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21a2 2 0 0 0 4 0" /></>,
-  logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></>,
-  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-  crown: <path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" />,
-  trophy: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4" /></>,
-  book: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5" /></>,
-  target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
-  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
-  file: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></>,
-  physics: <><circle cx="12" cy="12" r="1.5" /><ellipse cx="12" cy="12" rx="10" ry="4" /><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" /><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" /></>,
-  chemistry: <path d="M9 3h6M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3" />,
-  mat: <path d="M5 7h14M9 7v11M15 7v8a3 3 0 0 0 3 3" />,
-  zoology: <><circle cx="7" cy="10" r="1.6" /><circle cx="12" cy="7" r="1.6" /><circle cx="17" cy="10" r="1.6" /><path d="M12 12c-3 0-5 3-5 5 0 2 2 2 5 1 3 1 5 1 5-1 0-2-2-5-5-5z" /></>,
-  botany: <><path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15z" /><path d="M5 19L14 10" /></>,
-}
-
-const Icon = ({ name, size = 20 }) => (
+const Svg = ({ children, size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {ICONS[name]}
-  </svg>
+    strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 )
+const BoltIcon = () => <Svg size={22}><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></Svg>
+const TrophyIcon = () => <Svg size={22}><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4" /></Svg>
+const FileIcon = () => <Svg size={22}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></Svg>
+const ClockIcon = () => <Svg size={16}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Svg>
+const MinusIcon = () => <Svg size={16}><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></Svg>
+const InfoIcon = () => <Svg size={16}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Svg>
+const ArrowIcon = () => <Svg size={16}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>
+const BellIcon = () => <Svg><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21a2 2 0 0 0 4 0" /></Svg>
+const LogoutIcon = () => <Svg><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></Svg>
 
-function formatDuration(sec) {
-  const h = Math.floor(sec / 3600)
-  const m = Math.round((sec % 3600) / 60)
-  if (h && m) return `${h} h ${m} min`
-  if (h) return `${h} ${h > 1 ? 'hours' : 'hour'}`
-  return `${m} min`
+/* ---------- past papers grouped by program ---------- */
+
+// mcq.category -> program tab. Weekly tests have no category, so they show under every program.
+const PROGRAMS = ['MBBS', 'BSc Nursing', 'BDS']
+const CATEGORY_TO_PROGRAM = { CEE: 'MBBS', MBBS: 'MBBS', 'BSc Nursing': 'BSc Nursing', BDS: 'BDS' }
+const programOf = (category) => (category ? CATEGORY_TO_PROGRAM[category.trim()] || category.trim() : null)
+const byLabel = (a, b) => String(a.label).localeCompare(String(b.label), undefined, { numeric: true })
+
+// One row per question, so page through: PostgREST caps a response at 1000 rows.
+async function loadPapers() {
+  const PAGE = 1000
+  const map = new Map()
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabaseClient
+      .from('mcq')
+      .select('mcq_id, test_type, test_label, category')
+      .in('test_type', ['weekly', 'CEE'])
+      .not('test_label', 'is', null)
+      .order('mcq_id', { ascending: true })
+      .range(from, from + PAGE - 1)
+    if (error) throw error
+    data.forEach(r => {
+      const key = `${r.test_type}|${r.test_label}`
+      const cur = map.get(key)
+      if (!cur) map.set(key, { type: r.test_type, label: r.test_label, program: programOf(r.category) })
+      else if (!cur.program && r.category) cur.program = programOf(r.category)
+    })
+    if (data.length < PAGE) break
+  }
+  return [...map.values()]
 }
 
-/* ---------- component ---------- */
+const paperChipLabel = (p) =>
+  p.type === 'CEE' && /^\d+$/.test(String(p.label).trim()) ? `${p.program || 'Model'} ${p.label}` : p.label
+
+// ?subject=Physics&chapter=Rotational%20Motion (from a video lesson). The video's chapter may be a
+// SYLLABUS chapter or a section (topic) inside one; anything unknown falls back to subject only.
+const norm = (t) => String(t || '').trim().toLowerCase()
+function prefillFromUrl(search) {
+  const params = new URLSearchParams(search)
+  const subject = SUBJECTS.find(s => norm(s) === norm(params.get('subject')))
+  if (!subject) return null
+  const want = norm(params.get('chapter'))
+  if (!want) return { subject, chapter: '', section: '' }
+  const tree = SYLLABUS[subject] || {}
+  const chapter = Object.keys(tree).find(c => norm(c) === want)
+  if (chapter) return { subject, chapter, section: '' }
+  for (const [c, sections] of Object.entries(tree)) {
+    const section = sections.find(x => norm(x) === want)
+    if (section) return { subject, chapter: c, section }
+  }
+  return { subject, chapter: '', section: '' }
+}
+
+function Select({ id, label, value, onChange, disabled, children }) {
+  return (
+    <div className="qs-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="qs-select">
+        <select id={id} value={value} onChange={e => onChange(e.target.value)} disabled={disabled}>
+          {children}
+        </select>
+      </div>
+    </div>
+  )
+}
 
 export default function QuizSelection() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { handleLogout } = useAuth()
+  const { handleLogout, user } = useAuth()
 
-  const [username, setUsername] = useState('')
-  const [examType, setExamType] = useState('subject')
-  const [subject, setSubject] = useState('Physics')
-  const [chapter, setChapter] = useState('')
-  const [section, setSection] = useState('')
-  const [count, setCount] = useState(50)
-  const [selWeek, setSelWeek] = useState(null)
-  const [selCee, setSelCee] = useState(null)
-  const [weekLabels, setWeekLabels] = useState([])
-  const [ceeLabels, setCeeLabels] = useState([])
-  const [labelLoading, setLabelLoading] = useState(false)
-  const [labelError, setLabelError] = useState(false)
+  // Restore the previous selection when coming back from Result ("Take another test")
+  // ...or prefill from ?subject=&chapter= when there is no state (link from a video lesson)
+  const [prevSel] = useState(() => {
+    if (location.state) return location.state
+    const fromUrl = prefillFromUrl(location.search)
+    return fromUrl ? { test_type: 'chapter', ...fromUrl } : {}
+  })
+  const prevPractice = prevSel.test_type === 'chapter'
+  const prevPaper = prevSel.test_type === 'weekly' || prevSel.test_type === 'CEE'
 
-  // DO NOT edit the strings below: they are matched against the Chapter / Section columns in Supabase.
-  const syllabus = {
-    Physics: {
-      "Mechanics": ["Rotational Motion", "Simple Harmonic Motion","Surface Tension", "Fluid Mechanics", "Hydrostats"],
-      "Heat and Thermodynamics": ["Thermometry","Thermal Expansion", "Calorimetry,Change of state and Hygrometry",
-                                  " theory Kinetic of gases", "transmission of heat", "Thermodynamics"
-      ],
-      "Waves and Optics": ["Waves and its characteristics", "Refraction and SuperposReflectionition of waves", "Vibration of string,Rods and air columns, waves in pipes"
-                           ,"Musical Sound and Doppler Effect", "wave nature of light,Inference,Diffraction and Polarization of light"
-      ],
-      "Current Electricity and Magnetism": ["ThermoElectricity", "Magnetic Effect of Current","Electromagnetic Induction","Alternating Current","Moving coil Meter"],
-      "Modern Physics": ["Charged particles","Radioactivity","X-rays","Photoelectricity","Atomic Structure","Semiconductor devices","Electromagnetic waves","Relativity"]
-    },
-    Chemistry: {
-      "Physical Chemistry": ["Atomic structure","Chemical bonding","Chemical Kinetics","Fundamental of chemistry","Gaseous state","Ionic Equilibrium",
-                             "Liquid state","Oxidation and reduction","Solid state","Stoichiometry","Surface chemistry","Volumetric Analysis"
-      ],
-      "Inorganic Chemistry": ["Alkaline earth metal","Alkaline metal","Boron family","Carbon family","Co-ordination Compounds",
-                              "D-Block Elements","Halogen family","Hydrogen and its compounds", "Metallurgy","Nitrogen family","Oxygen family","Noble gases"
-      ],
-      "Organic Chemistry": ["Alcohol","Carbonyl Compounds","Carboxylic acid and Derivatives","Ether","GOC/reaction mechanism",
-                            "Haloalkanes and haloarennes","Hydrocarbon","Isomerism","Nitrogen containing compounds","Nomenclature","Phenol","purification"
-      ],
-      "Applied Chemistry": ["Polymers and dye","Bio-inorganic chemistry","cement","Fundamentals of Applied Chemistry","Modern chemical manufactures","Paper and pulp"],
-      "Analytical chemistry": ["Acid,base and salt"]
-    },
-    Zoology: {
-      "Evolutionary Biology": ["Origin of Life", "Evolution of Life"],
-      "Animal Diversity and Classification": ["Classification of Animals", "Protozoa", "Porifera", "Coelenterata", "Platyhelminthes", "Nemathelminthes", "Annelida", "Arthropoda", "Mollusca", "Echinodermata", "Chordata"],
-      "Animal Tissue and Histology": ["Epithelial and Connective Tissue", "Muscular and Nervous System"],
-      "Study of Selected Animals": ["Plasmodium", "Earthworm", "Frog"],
-      "Human Biology and Physiology": ["Digestive System", "Respiratory System", "Circulatory System", "Excretory System", "Nervous System", "Sense Organ", "Endocrinology", "Reproductive System"],
-      "Microbial Diseases and Immunology": ["Diseases", "Immunity and Vaccines"],
-      "Medical Technology and Applied Biology": ["Medical Technology", "Applied Microbiology"],
-      "Biota, Environment and Conservation": ["Animal Behaviour", "Environmental Pollution", "Adaptation", "Conservation Biology"],
-    },
-    Botany: {
-      "Basic component of life": ["Biomolecules"],
-      "Biodiversity": ["Classification of Plants", "Virus", "Bacteria", "Algae", "Fungi", "Lichens", "Bryophytes", "Pteridophytes", "Gymnosperms", "Morphology", "Taxonomy"],
-      "Ecology and vegetation": ["Ecology"],
-      "Cell Biology": ["Cell Biology", "Cell Division"],
-      "Genetics": ["Genetics"],
-      "Plant anatomy": ["Plant anatomy"],
-      "Plant physiology": ["Water relation", "Photosynthesis", "Respiration", "Plant growth and development"],
-      "Developmental botany": ["Reproductive of plants"],
-      "Applied botany": ["Application of Biology"],
-    },
-    MAT: {
-      "Verbal Reasoning": ["Analogy","Classification","Coding and Decoding","Series","Inserting the Missing Character","Ranking and Timer Sequence Test", "Venn Diagram" , "Blood Relation","Clock","Calender","Direction and distance","Sitting Arrangement"],
-      "Numerical reasoning": ["Number Systems","Percentage","Profit and loss","Simple Intrest","Average","Time and Work","Age","Permutation and Combination",],
-      "Logical Sequencing": ["Statements and conclusions","Statements and Arguments","Statements and Assumptions","Statements and Course of Action","Causes and Effect"],
-      "Spatial Relation/Abstract Reasoning": ["Completion of Series","Analogy","Classification","Counting of Figures"
-        //,"Dice","Embedded Figures","Paper Folding","Paper Cutting","Mirror Image","Water Image","Dot Situation","Figure Matrix"
-      ],
+  const [subject, setSubject] = useState(prevPractice && SUBJECTS.includes(prevSel.subject) ? prevSel.subject : ALL_SUBJECTS)
+  const [chapter, setChapter] = useState(prevPractice && SUBJECTS.includes(prevSel.subject) ? prevSel.chapter || '' : '')
+  const [section, setSection] = useState(prevPractice && prevSel.chapter ? prevSel.section || '' : '')
+  const [count, setCount] = useState(prevPractice && PRACTICE_COUNTS.includes(prevSel.count) ? prevSel.count : 50)
+  const [variant, setVariant] = useState(prevSel.test_type === 'cee_mock' && MOCK_VARIANTS[prevSel.test_label] ? prevSel.test_label : 'Full')
+
+  const [papers, setPapers] = useState(null) // [{ type, label, program }]
+  const [papersError, setPapersError] = useState(false)
+  const [papersTry, setPapersTry] = useState(0)
+  const [program, setProgram] = useState(PROGRAMS[0])
+  const [paperSel, setPaperSel] = useState(
+    prevPaper && prevSel.test_label ? { type: prevSel.test_type, label: prevSel.test_label } : null
+  )
+
+  const [active, setActive] = useState(() => loadSession(user?.id))
+
+  useEffect(() => {
+    let alive = true
+    loadPapers()
+      .then(list => {
+        if (!alive) return
+        setPapers(list)
+        setPapersError(false)
+        // Coming back from a paper's result: open its program tab
+        if (paperSel) {
+          const hit = list.find(p => p.type === paperSel.type && p.label === paperSel.label)
+          if (hit?.program) setProgram(hit.program)
+        }
+      })
+      .catch(e => { console.error('Could not load papers', e); if (alive) setPapersError(true) })
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [papersTry])
+
+  /* ---------- derived ---------- */
+
+  const isAll = subject === ALL_SUBJECTS
+  const chapters = isAll ? [] : Object.keys(SYLLABUS[subject] || {})
+  const sections = !isAll && chapter ? (SYLLABUS[subject][chapter] || []) : []
+  const practiceSec = durationFor({ test_type: 'chapter', count })
+  const mock = MOCK_VARIANTS[variant]
+  const split = subjectSplit(mock.questions)
+  // Known programs first, then any category we don't recognise as its own tab
+  const programTabs = [...PROGRAMS, ...new Set((papers || []).map(p => p.program).filter(p => p && !PROGRAMS.includes(p)))]
+  const inProgram = (p) => p.program === program || !p.program
+  const modelPapers = (papers || []).filter(p => p.type === 'CEE' && inProgram(p)).sort(byLabel)
+  const weeklyPapers = (papers || []).filter(p => p.type === 'weekly' && inProgram(p)).sort(byLabel)
+  const selInProgram = paperSel && [...modelPapers, ...weeklyPapers].some(p => p.type === paperSel.type && p.label === paperSel.label)
+
+  /* ---------- actions ---------- */
+
+  function start(config) {
+    const current = loadSession(user?.id)
+    if (current) {
+      const ok = window.confirm(
+        `You have a test in progress (${sessionTitle(current.config)}). Starting a new one will discard it. Continue?`
+      )
+      if (!ok) return
+      clearSession()
+      setActive(null)
     }
+    navigate('/Quiz', { state: { ...config, nonce: newId() } })
   }
 
-  const chapters = Object.keys(syllabus[subject] || {})
-  const sections = chapter ? syllabus[subject][chapter] : []
+  const startPractice = () => start({
+    test_type: 'chapter',
+    subject,
+    chapter: isAll ? '' : chapter,
+    section: isAll || !chapter ? '' : section,
+    count,
+  })
 
-  /* restore selection when coming back from Quiz / Result */
-  useEffect(() => {
-    const s = location.state
-    if (!s?.test_type) return
-    if (s.test_type === 'chapter') {
-      if (s.subject) setSubject(s.subject)
-      setChapter(s.chapter || '')
-      setSection(s.section || '')
-      setExamType(s.chapter ? 'topic' : 'subject')
-    } else if (s.test_type === 'weekly') {
-      setExamType('weekly')
-      setSelWeek(s.test_label || null)
-    } else if (s.test_type === 'CEE') {
-      setExamType('model')
-      setSelCee(s.test_label || null)
-    } else if (s.test_type === 'cee_mock') {
-      setExamType('mock')
-    }
-    if (s.count && COUNTS.includes(s.count)) setCount(s.count)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const startMock = () => start({
+    test_type: 'cee_mock', subject: 'CEE Mock', test_label: variant, count: mock.questions,
+  })
 
-  useEffect(() => {
-    if (examType === 'weekly' && weekLabels.length === 0) fetchLabels('weekly', setWeekLabels)
-    if (examType === 'model' && ceeLabels.length === 0) fetchLabels('CEE', setCeeLabels)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [examType])
+  const startPaper = () => selInProgram && start({
+    test_type: paperSel.type, subject: paperSel.type === 'CEE' ? 'CEE' : 'Weekly', test_label: paperSel.label,
+  })
 
-  async function fetchLabels(testType, setter) {
-    setLabelLoading(true)
-    setLabelError(false)
-    const { data, error } = await supabaseClient
-      .from('mcq')
-      .select('test_label')
-      .eq('test_type', testType)
-      .not('test_label', 'is', null)
-
-    if (error || !data) {
-      setLabelError(true)
-    } else {
-      const unique = [...new Set(data.map(r => r.test_label))]
-        .sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }))
-      setter(unique)
-    }
-    setLabelLoading(false)
+  function discardActive() {
+    if (!window.confirm('Discard the test in progress? Your answers will be lost.')) return
+    clearSession()
+    setActive(null)
   }
 
   async function onLogout() {
@@ -212,300 +196,185 @@ export default function QuizSelection() {
     navigate('/Login')
   }
 
-  /* ---------- derived values ---------- */
-
-  const isPaper = examType === 'weekly' || examType === 'model'
-  const usesSubject = examType === 'subject' || examType === 'topic'
-  const usesCount = usesSubject
-
-  const questionCount = examType === 'mock' ? MOCK_QUESTIONS : usesCount ? count : null
-  const durationSec = isPaper ? PAPER_SECONDS : questionCount * SECONDS_PER_QUESTION
-
-  const canStart =
-    examType === 'mock' ||
-    examType === 'subject' ||
-    (examType === 'topic' && !!chapter) ||
-    (examType === 'weekly' && !!selWeek) ||
-    (examType === 'model' && !!selCee)
-
-  let cardTitle = ''
-  if (examType === 'mock') cardTitle = 'CEE Mock Test'
-  if (examType === 'subject') cardTitle = `${subject} Subject Test`
-  if (examType === 'topic') cardTitle = chapter ? `${section ? section.trim() : chapter}` : `${subject} Topic Test`
-  if (examType === 'weekly') cardTitle = selWeek ? `Weekly Test ${selWeek}` : 'Weekly Test'
-  if (examType === 'model') cardTitle = selCee ? `CEE Model ${selCee}` : 'CEE Model Paper'
-
-  const cardMeta = questionCount
-    ? `${questionCount} CEE-level questions • −0.25 negative marking`
-    : 'Full paper • −0.25 negative marking'
-
-  /* ---------- handlers ---------- */
-
-  function pickSubject(key) {
-    if (!usesSubject) return
-    setSubject(key)
-    setChapter('')
-    setSection('')
-  }
-
-  function handleStart() {
-    if (!canStart) return
-    const base = { username, negativeMarking: 0.25, durationSec }
-
-    if (examType === 'mock') {
-      navigate('/Quiz', { state: { ...base, subject: 'CEE Mock', test_type: 'cee_mock', count: MOCK_QUESTIONS } })
-    } else if (examType === 'subject') {
-      navigate('/Quiz', { state: { ...base, subject, chapter: '', section: '', test_type: 'chapter', count } })
-    } else if (examType === 'topic') {
-      navigate('/Quiz', { state: { ...base, subject, chapter, section, test_type: 'chapter', count } })
-    } else if (examType === 'weekly') {
-      navigate('/Quiz', { state: { ...base, subject: 'Weekly', test_type: 'weekly', test_label: selWeek } })
-    } else {
-      navigate('/Quiz', { state: { ...base, subject: 'CEE', test_type: 'CEE', test_label: selCee } })
-    }
-  }
-
-  const initial = (username.trim()[0] || 'U').toUpperCase()
+  const initial = (user?.email?.[0] || 'U').toUpperCase()
 
   /* ---------- render ---------- */
 
   return (
     <div className="qs-shell">
-
-      {/* Sidebar (becomes a bottom bar on mobile) */}
-      <aside className="qs-side">
-        <div className="qs-brand">
-          <span className="qs-logo-chip"><img src={logo} alt="HighCareMentor" /></span>
-          <span className="qs-brand-name">HighCareMentor</span>
-        </div>
-
-        <nav className="qs-nav" aria-label="Main">
-          {NAV.map(item => (
-            <button
-              key={item.label}
-              type="button"
-              className={`qs-nav-item ${item.active ? 'active' : ''}`}
-              onClick={() => navigate(item.path)}
-              aria-current={item.active ? 'page' : undefined}
-            >
-              <Icon name={item.icon} size={20} />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        {/* Visual only for now, gating logic comes later */}
-        <div className="qs-upgrade">
-          <Icon name="crown" size={22} />
-          <strong>Upgrade</strong>
-          <span>for unlimited access</span>
-        </div>
-      </aside>
+      <AppSidebar active="mcq" />
 
       <main className="qs-main">
-
         <header className="qs-head">
           <div>
             <h1>MCQ Practice</h1>
-            <p>Choose a test and start your preparation</p>
+            <p>Sharpen your concepts with targeted practice or take a CEE mock test.</p>
           </div>
           <div className="qs-head-actions">
-            <button type="button" className="qs-icon-btn" aria-label="Notifications"><Icon name="bell" size={18} /></button>
-            <button type="button" className="qs-icon-btn" aria-label="Log out" onClick={onLogout}><Icon name="logout" size={18} /></button>
+            <button type="button" className="qs-icon-btn" aria-label="Notifications"><BellIcon /></button>
+            <button type="button" className="qs-icon-btn" aria-label="Log out" onClick={onLogout}><LogoutIcon /></button>
             <span className="qs-avatar" aria-hidden="true">{initial}</span>
           </div>
         </header>
 
-        {/* Subject */}
-        <section className="qs-block">
-          <div className={`qs-tabs ${usesSubject ? '' : 'disabled'}`} role="tablist" aria-label="Subject">
-            {SUBJECTS.map(s => (
-              <button
-                key={s.key}
-                type="button"
-                role="tab"
-                aria-selected={usesSubject && subject === s.key}
-                disabled={!usesSubject}
-                className={`qs-tab ${usesSubject && subject === s.key ? 'active' : ''}`}
-                onClick={() => pickSubject(s.key)}
-              >
-                <Icon name={s.icon} size={20} />
-                <span>{s.key}</span>
+        {active && (
+          <div className="qs-resume" role="status">
+            <div>
+              <strong>Test in progress</strong>
+              <span>{sessionTitle(active.config)} · the timer is still running</span>
+            </div>
+            <div className="qs-resume-actions">
+              <button type="button" className="qs-btn ghost small" onClick={discardActive}>Discard</button>
+              <button type="button" className="qs-btn small" onClick={() => navigate('/Quiz', { state: { resume: true } })}>
+                Resume test <ArrowIcon />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="qs-cards">
+          {/* ---------- Practice ---------- */}
+          <section className="qs-card" aria-labelledby="qs-practice-title">
+            <div className="qs-card-head">
+              <span className="qs-card-icon gold"><BoltIcon /></span>
+              <div>
+                <h2 id="qs-practice-title">Practice</h2>
+                <p>Choose your preferences and start solving.</p>
+              </div>
+            </div>
+
+            <Select id="qs-subject" label="Subject" value={subject}
+              onChange={v => { setSubject(v); setChapter(''); setSection('') }}>
+              <option value={ALL_SUBJECTS}>All Subjects</option>
+              {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
+            </Select>
+
+            <Select id="qs-chapter" label="Chapter" value={chapter} disabled={isAll}
+              onChange={v => { setChapter(v); setSection('') }}>
+              <option value="">All Chapters</option>
+              {chapters.map(c => <option key={c} value={c}>{c}</option>)}
+            </Select>
+
+            {sections.length > 1 && (
+              <Select id="qs-section" label="Topic" value={section} onChange={setSection}>
+                <option value="">Whole chapter</option>
+                {sections.map(s => <option key={s} value={s}>{s.trim()}</option>)}
+              </Select>
+            )}
+
+            <div className="qs-field">
+              <span className="qs-field-label" id="qs-count-label">Questions</span>
+              <div className="qs-counts" role="radiogroup" aria-labelledby="qs-count-label">
+                {PRACTICE_COUNTS.map(n => (
+                  <button key={n} type="button" role="radio" aria-checked={count === n}
+                    className={`qs-count ${count === n ? 'active' : ''}`} onClick={() => setCount(n)}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="qs-meta"><ClockIcon /> <strong>Time: {fmtDuration(practiceSec)}</strong> <span>(0.9 min per question)</span></p>
+
+            <button type="button" className="qs-btn block" onClick={startPractice}>
+              Start Practice <ArrowIcon />
+            </button>
+          </section>
+
+          {/* ---------- Mock ---------- */}
+          <section className="qs-card qs-card-mock" aria-labelledby="qs-mock-title">
+            <div className="qs-card-head">
+              <span className="qs-card-icon gold"><TrophyIcon /></span>
+              <div>
+                <h2 id="qs-mock-title">CEE Mock Test</h2>
+                <p>Take a full-length CEE simulation.</p>
+              </div>
+            </div>
+
+            <div className="qs-variants" role="radiogroup" aria-label="Mock length">
+              {Object.values(MOCK_VARIANTS).map(v => (
+                <button key={v.label} type="button" role="radio" aria-checked={variant === v.label}
+                  className={`qs-variant ${variant === v.label ? 'active' : ''}`} onClick={() => setVariant(v.label)}>
+                  <span className="qs-radio" aria-hidden="true" />
+                  {v.label} · {v.questions} Q · {fmtDuration(v.seconds)}
+                </button>
+              ))}
+            </div>
+
+            <h3 className="qs-sub">Subject-wise distribution ({variant} Test)</h3>
+            <div className="qs-dist">
+              {SUBJECTS.map(s => (
+                <div key={s} className="qs-dist-cell">
+                  <span>{s}</span>
+                  <strong>{split[s]}</strong>
+                </div>
+              ))}
+            </div>
+
+            <p className="qs-meta"><MinusIcon /> <strong>Negative Marking: −{NEGATIVE_MARKING}</strong> <span>per wrong answer</span></p>
+
+            <button type="button" className="qs-btn block" onClick={startMock}>
+              Start Mock Test <ArrowIcon />
+            </button>
+          </section>
+        </div>
+
+        {/* ---------- Past papers, one tab per program ---------- */}
+        <section className="qs-card qs-papers" aria-labelledby="qs-papers-title">
+          <div className="qs-card-head">
+            <span className="qs-card-icon"><FileIcon /></span>
+            <div>
+              <h2 id="qs-papers-title">Model papers &amp; weekly tests</h2>
+              <p>Fixed papers in printed order · 3 hours · −0.25 per wrong answer.</p>
+            </div>
+          </div>
+
+          <div className="qs-programs" role="tablist" aria-label="Program">
+            {programTabs.map(p => (
+              <button key={p} type="button" role="tab" aria-selected={program === p}
+                className={program === p ? 'active' : ''} onClick={() => setProgram(p)}>
+                {p}
               </button>
             ))}
           </div>
-          {!usesSubject && (
-            <p className="qs-hint">
-              {examType === 'mock'
-                ? 'The mock covers all five subjects, so there is nothing to pick here.'
-                : 'Papers are fixed, so there is no subject to pick.'}
-            </p>
+
+          {papersError ? (
+            <div className="qs-state-row">
+              <p className="qs-state">Could not load papers. Check your connection.</p>
+              <button type="button" className="qs-btn ghost small"
+                onClick={() => { setPapersError(false); setPapers(null); setPapersTry(t => t + 1) }}>Retry</button>
+            </div>
+          ) : !papers ? <p className="qs-state">Loading…</p> : (
+            <div role="tabpanel" aria-label={program} className="qs-program-body">
+              {[['Model papers', modelPapers], ['Weekly tests', weeklyPapers]].map(([title, list]) => (
+                <div key={title} className="qs-paper-group">
+                  <h3 className="qs-sub">{title} <span>{list.length}</span></h3>
+                  {list.length === 0 ? <p className="qs-state">None for {program} yet.</p> : (
+                    <div className="qs-chips">
+                      {list.map(p => {
+                        const on = paperSel?.type === p.type && paperSel?.label === p.label
+                        return (
+                          <button key={`${p.type}|${p.label}`} type="button" aria-pressed={on}
+                            className={`qs-chip ${on ? 'active' : ''}`} onClick={() => setPaperSel({ type: p.type, label: p.label })}>
+                            {paperChipLabel(p)}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
+              <button type="button" className="qs-btn qs-paper-start" disabled={!selInProgram} onClick={startPaper}>
+                {selInProgram ? `Start ${paperChipLabel({ ...paperSel, program })}` : 'Pick a paper'} <ArrowIcon />
+              </button>
+            </div>
           )}
         </section>
 
-        {/* Exam type */}
-        <section className="qs-block">
-          <h2 className="qs-label">Select examination type</h2>
-          <div className="qs-types">
-            {EXAM_TYPES.map(t => (
-              <button
-                key={t.id}
-                type="button"
-                className={`qs-type ${examType === t.id ? 'active' : ''}`}
-                onClick={() => setExamType(t.id)}
-              >
-                <Icon name={t.icon} size={20} />
-                <span>{t.label}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Type-specific config */}
-        {examType === 'topic' && (
-          <section className="qs-block">
-            <h2 className="qs-label">Chapter</h2>
-            <div className="qs-chips">
-              {chapters.map(c => (
-                <button
-                  key={c}
-                  type="button"
-                  className={`qs-chip ${chapter === c ? 'active' : ''}`}
-                  onClick={() => { setChapter(c); setSection('') }}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-
-            {chapter && sections.length > 0 && (
-              <>
-                <h2 className="qs-label qs-label-gap">Section</h2>
-                <div className="qs-chips">
-                  <button
-                    type="button"
-                    className={`qs-chip ${section === '' ? 'active' : ''}`}
-                    onClick={() => setSection('')}
-                  >
-                    Whole chapter
-                  </button>
-                  {sections.map(s => (
-                    <button
-                      key={s}
-                      type="button"
-                      className={`qs-chip ${section === s ? 'active' : ''}`}
-                      onClick={() => setSection(s)}
-                    >
-                      {s.trim()}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-        )}
-
-        {examType === 'subject' && (
-          <p className="qs-note">
-            Questions are drawn from every {subject} chapter, weighted the way the CEE weights them.
-          </p>
-        )}
-
-        {examType === 'mock' && (
-          <p className="qs-note">
-            100 questions, 1 mark each. 20 questions each from Physics, Chemistry, Zoology, Botany and MAT.
-          </p>
-        )}
-
-        {examType === 'weekly' && (
-          <section className="qs-block">
-            <h2 className="qs-label">Select week</h2>
-            {labelLoading ? <p className="qs-state">Loading…</p>
-              : labelError ? <p className="qs-state">Could not load tests. Check your connection and switch tabs to retry.</p>
-              : weekLabels.length === 0 ? <p className="qs-state">No weekly tests available yet.</p>
-              : (
-                <div className="qs-chips">
-                  {weekLabels.map(label => (
-                    <button
-                      key={label}
-                      type="button"
-                      className={`qs-chip ${selWeek === label ? 'active' : ''}`}
-                      onClick={() => setSelWeek(label)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-          </section>
-        )}
-
-        {examType === 'model' && (
-          <section className="qs-block">
-            <h2 className="qs-label">Select model paper</h2>
-            {labelLoading ? <p className="qs-state">Loading…</p>
-              : labelError ? <p className="qs-state">Could not load papers. Check your connection and switch tabs to retry.</p>
-              : ceeLabels.length === 0 ? <p className="qs-state">No CEE papers available yet.</p>
-              : (
-                <div className="qs-chips">
-                  {ceeLabels.map(label => (
-                    <button
-                      key={label}
-                      type="button"
-                      className={`qs-chip ${selCee === label ? 'active' : ''}`}
-                      onClick={() => setSelCee(label)}
-                    >
-                      CEE {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-          </section>
-        )}
-
-        {/* Number of questions */}
-        {usesCount && (
-          <section className="qs-block">
-            <h2 className="qs-label">Number of questions</h2>
-            <div className="qs-counts">
-              {COUNTS.map(n => (
-                <button
-                  key={n}
-                  type="button"
-                  className={`qs-count ${count === n ? 'active' : ''}`}
-                  onClick={() => setCount(n)}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <section className="qs-block qs-name">
-          <label htmlFor="qs-username">Name on result (optional)</label>
-          <input
-            id="qs-username"
-            type="text"
-            placeholder="Your name"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-        </section>
-
-        {/* Start card */}
-        <section className="qs-start">
-          <span className="qs-start-icon"><Icon name="trophy" size={30} /></span>
-          <div className="qs-start-body">
-            <h3>{cardTitle}</h3>
-            <p>{cardMeta}</p>
-            <span className="qs-start-time"><Icon name="clock" size={15} /> {formatDuration(durationSec)}</span>
-          </div>
-          <button type="button" className="qs-start-btn" onClick={handleStart} disabled={!canStart}>
-            Start test
-          </button>
-        </section>
-
+        <p className="qs-info">
+          <InfoIcon />
+          <span>Make sure you have a <strong>stable internet connection</strong>. The timer keeps running even if you leave the page.</span>
+        </p>
       </main>
     </div>
   )

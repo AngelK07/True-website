@@ -1,0 +1,128 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+/* Shared sidebar for MCQ Practice / Test / Result. Pages lay out as
+   grid-template-columns: 220px 1fr and put <AppSidebar/> first. */
+
+.sb-side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 20px 12px;
+  background: #143d26;
+  color: #fff;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  z-index: 40;
+}
+.sb-side *, .sb-mobilebar * { box-sizing: border-box; }
+.sb-side button, .sb-mobilebar button { font-family: inherit; cursor: pointer; }
+.sb-side button:focus-visible, .sb-mobilebar button:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
+
+.sb-side-head { display: flex; align-items: center; justify-content: space-between; }
+.sb-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+.sb-logo {
+  width: 34px; height: 34px; flex: none;
+  display: grid; place-items: center;
+  background: #fff; border-radius: 9px;
+}
+.sb-logo img { width: 24px; height: 24px; object-fit: contain; }
+.sb-name { font-weight: 800; font-size: 14.5px; letter-spacing: -0.01em; }
+
+.sb-close { display: none; }
+
+.sb-nav { display: flex; flex-direction: column; gap: 3px; }
+.sb-item {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0; border-radius: 10px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px; font-weight: 600; text-align: left;
+  transition: background 0.15s, color 0.15s;
+}
+.sb-item:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.sb-item.active { background: rgba(255, 255, 255, 0.14); color: #fff; }
+
+.sb-upgrade {
+  margin-top: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 14px 10px;
+  border: 1px solid rgba(240, 180, 41, 0.45);
+  border-radius: 12px;
+  background: rgba(240, 180, 41, 0.1);
+  color: #f0b429;
+  font-size: 11.5px;
+}
+.sb-upgrade strong { font-size: 14px; }
+.sb-upgrade span { color: rgba(240, 180, 41, 0.85); }
+
+.sb-scrim, .sb-mobilebar { display: none; }
+
+@media (max-width: 900px) {
+  .sb-side {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 260px;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+  .sb-side.open { transform: translateX(0); }
+  .sb-close {
+    display: grid; place-items: center;
+    width: 36px; height: 36px;
+    border: 0; border-radius: 8px;
+    background: transparent; color: #fff;
+  }
+  .sb-scrim {
+    display: block;
+    position: fixed; inset: 0;
+    background: rgba(10, 20, 14, 0.45);
+    z-index: 35;
+  }
+  .sb-mobilebar {
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0;
+    padding: 10px 16px;
+    background: #fbf9f3;
+    border-bottom: 1px solid #e7e1d3;
+    color: #1c2a21;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    z-index: 30;
+  }
+  .sb-mobilebar .sb-brand { padding: 0; }
+  .sb-mobilebar .sb-logo { background: #143d26; }
+  .sb-menu {
+    width: 38px; height: 38px;
+    display: grid; place-items: center;
+    border: 1px solid #e7e1d3; border-radius: 10px;
+    background: #fff; color: #1c2a21;
+  }
+}
+
+/* Bottom tab bar (pages that pass bottomNav). Pages add bottom padding: 72px on mobile. */
+.sb-bottom { display: none; }
+@media (max-width: 900px) {
+  .sb-bottom {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid #e7e1d3;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    z-index: 30;
+  }
+  .sb-bottom button {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 0;
+    border: 0; background: transparent;
+    color: #6b7068;
+    font: inherit; font-size: 11px; font-weight: 600;
+    cursor: pointer;
+  }
+  .sb-bottom button.active { color: #1f7a45; }
+  .sb-bottom button:focus-visible { outline: 3px solid #f0b429; outline-offset: -3px; border-radius: 8px; }
+}

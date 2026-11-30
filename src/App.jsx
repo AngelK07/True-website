@@ -9,12 +9,15 @@ import Result from './pages/result'
 import Payment from './pages/payment'
 import History from './pages/History'
 import Home from './pages/Home'  // adjust path if needed
-import Videos from './pages/VideoBrowser'  // adjust path if needed
+import Videos from './pages/VideoBrowser'
+import VideoLesson from './pages/Videolesson'
+import AdminRoute from '../components/AdminRoute'
+import Admin from './pages/Admin'
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
+        <Routes>  
         <Route path="/" element={<Navigate to="/Home" />} />
           <Route path="/Home" element={<Home />} />
           <Route path="/Login" element={<Login />} />
@@ -41,12 +44,12 @@ function App() {
               <History/>
             </ProtectedRoute>
           } />
-           <Route path="/Videos" element={
-            <ProtectedRoute>
-              <Videos/>
-            </ProtectedRoute>
-          } />
+          {/* Public: RLS limits logged-out viewers to access_level = 'public' sessions. */}
+          <Route path="/videos" element={<Videos/>} />
+          <Route path="/videos/:id" element={<VideoLesson/>} />
+          <Route path="/admin" element={<AdminRoute><Admin/></AdminRoute>} /> 
         </Routes>
+        
       </BrowserRouter>
     </AuthProvider>
   )

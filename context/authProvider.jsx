@@ -1,6 +1,5 @@
 // Get the things i need for login page
 import React,{useState,useEffect,useContext,createContext} from "react"
-import { createClient, SupabaseClient } from "@supabase/supabase-js"
 import { supabaseClient } from "../API/supabase"
 
 // Create the authentication context
@@ -14,6 +13,7 @@ export default function AuthProvider({children}){
      const [verifyiing,setverifying] = useState(false)
      const[authError,setautherror] = useState(null)
      const[authSuccess,setauthsuccess] = useState(false)
+     const [authReady, setAuthReady] = useState(false)
         useEffect(()=>{
     const { data: { subscription } } = supabaseClient.auth.onAuthStateChange((event, session) => {
         if (session) {
@@ -23,6 +23,7 @@ export default function AuthProvider({children}){
         } else {
             setUser(null)
         }
+        setAuthReady(true)
     })
 
     return () => subscription.unsubscribe()
@@ -58,7 +59,7 @@ const handleLogout = async () => {
     setverifying(false)
 }
 return(
-    <AuthContext.Provider value={{user,loading,sendCode,verifyCode,handleLogout,verifyiing,authError,authSuccess}}>
+    <AuthContext.Provider value={{user,loading,authReady,sendCode,verifyCode,handleLogout,verifyiing,authError,authSuccess}}>
 {children}</AuthContext.Provider>
 )
 }
