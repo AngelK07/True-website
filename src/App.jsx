@@ -18,14 +18,22 @@ import LiveResults from './pages/LiveResults'
 import AdminLiveTests from './pages/AdminLiveTests'
 import NotesBrowser from './pages/NotesBrowser'
 import NoteViewer from './pages/NoteViewer'
+import CompleteProfile from './pages/CompleteProfile'
+import ProfileGate from '../components/ProfileGate'
+import Routines from './pages/Routines'
+import Messages from './pages/Messages'
+import { UnreadMessagesProvider } from '../context/unreadMessages'
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <UnreadMessagesProvider>
+        <ProfileGate />
         <Routes>  
         <Route path="/" element={<Navigate to="/Home" />} />
           <Route path="/Home" element={<Home />} />
           <Route path="/Login" element={<Login />} />
+          <Route path="/complete-profile" element={<CompleteProfile />} />
           <Route path="/QuizSelection" element={
             <ProtectedRoute>
               <QuizSelection />
@@ -58,13 +66,15 @@ function App() {
           <Route path="/videos" element={<Videos/>} />
           <Route path="/videos/:id" element={<VideoLesson/>} />
           <Route path="/notes" element={<ProtectedRoute><NotesBrowser /></ProtectedRoute>} />
-          <Route path="/notes/:fileId" element={<ProtectedRoute><NoteViewer /></ProtectedRoute>} />
+          <Route path="/routines" element={<ProtectedRoute><Routines /></ProtectedRoute>} />
+          <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+          <Route path="/notes/:fileId"element={<ProtectedRoute><NoteViewer /></ProtectedRoute>} />
           <Route path="/live-test/:id" element={<ProtectedRoute><LiveTest /></ProtectedRoute>} />
           <Route path="/live-test/:id/results" element={<ProtectedRoute><LiveResults /></ProtectedRoute>} />
           <Route path="/admin" element={<AdminRoute><Admin/></AdminRoute>} /> 
           <Route path="/admin/live-tests" element={<AdminRoute><AdminLiveTests /></AdminRoute>} />
         </Routes>
-        
+        </UnreadMessagesProvider>
       </BrowserRouter>
     </AuthProvider>
   )

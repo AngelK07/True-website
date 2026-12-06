@@ -1,0 +1,2 @@
+/* Browsers add an 8px margin to <body> by default, which showed as a white border around pages. */
+html, body { margin: 0; padding: 0; }

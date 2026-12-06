@@ -1,0 +1,79 @@
+/* Admin → Payments. Reuses AdminStudents.css (.ads-*) for intro, filters, stats, list and pager,
+   and AdminVideos.css for the modal. Only what Payments adds lives here.
+   Phone first (<768px): payment rows are cards. Desktop (>=768px): real table. */
+
+.adp-gap { margin-bottom: 16px; }
+.adp-gap-t { margin-top: 12px; }
+.adp-stats { grid-template-columns: repeat(3, 1fr); }
+.adp-chip-n { font-size: .78rem; opacity: .75; margin-left: 2px; }
+
+/* Pills, chips, warnings */
+.adp-status { display: inline-block; font-size: .8rem; font-weight: 600; border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+.adp-status.s-pending { background: var(--amber-l); color: #7a5212; }
+.adp-status.s-approved { background: var(--g-l); color: var(--g-d); }
+.adp-status.s-rejected { background: var(--red-l); color: var(--red); }
+.adp-offer { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: .75rem; font-weight: 600;
+  border-radius: 99px; padding: 2px 8px; background: var(--blue-l); color: var(--blue); white-space: nowrap; }
+.adp-dup { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .82rem; font-weight: 600; color: var(--red); }
+.adp-warn { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; padding: 8px 12px; border-radius: 8px;
+  background: var(--amber-l); color: #7a5212; }
+.adp-email { display: block; color: var(--muted); font-size: .88rem; word-break: break-all; }
+
+.adp-txn { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.adp-txn code { font-size: .9rem; background: #f2f5f3; border-radius: 6px; padding: 2px 6px; word-break: break-all; }
+.adm button.adp-copy { min-height: 32px; padding: 2px 10px; font-size: .82rem; border-color: var(--line); color: var(--ink); }
+
+/* List: phone cards */
+.adp-table tr { grid-template-columns: 1fr auto;
+  grid-template-areas: "name status" "tier amt" "txn txn" "when go"; }
+.adp-table tr.dup { border-color: #f3c4c4; }
+.adp-table .c-name { grid-area: name; }
+.adp-table .c-status { grid-area: status; justify-self: end; }
+.adp-table .c-tier { grid-area: tier; justify-self: start; }
+.adp-table .c-amt { grid-area: amt; justify-self: end; display: flex; align-items: center; }
+.adp-table .c-txn { grid-area: txn; cursor: default; }
+.adp-table .c-when { grid-area: when; color: var(--muted); font-size: .88rem; }
+.adp-table .c-go { grid-area: go; justify-self: end; }
+
+/* Review modal */
+.adp-review { display: grid; gap: 16px; }
+.adp-proof { display: block; position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+  background: #f2f5f3; text-decoration: none; color: var(--ink); }
+.adp-proof img { display: block; width: 100%; max-height: 60vh; object-fit: contain; background: #f2f5f3; }
+.adp-proof-open { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px;
+  font-size: .82rem; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.92); color: var(--g-d); }
+.adp-proof.empty { display: grid; place-items: center; gap: 8px; min-height: 180px; padding: 20px; text-align: center; color: var(--muted); }
+.adp-proof.empty > svg { font-size: 2rem; }
+.adp-proof.empty p { margin: 0; }
+.adp-proof.bad { background: var(--red-l); border-color: #f3c4c4; color: var(--red); }
+
+.adp-facts { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.adp-who { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.adp-who strong { font-size: 1.15rem; word-break: break-word; }
+.adp-facts dl { display: grid; grid-template-columns: 90px 1fr; gap: 8px 12px; margin: 0; }
+.adp-facts dt { font-size: .85rem; color: var(--muted); padding-top: 2px; }
+.adp-facts dd { margin: 0; min-width: 0; word-break: break-word; }
+.adp-facts .adm-muted { display: inline; margin: 0; }
+
+.adp-reviewed { border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+.adp-reviewed p { margin: 0; }
+.adp-reviewed.s-approved { background: var(--g-l); color: var(--g-d); }
+.adp-reviewed.s-rejected { background: var(--red-l); color: var(--red); }
+.adp-reviewed .ads-k { color: inherit; opacity: .8; }
+
+.adp-step { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.adp-step h3 { font-size: 1.05rem; margin: 0 0 6px; }
+.adp-reasons { margin: 10px 0 12px; }
+.adm .adp-reasons button { min-height: 40px; }
+
+/* Desktop */
+@media (min-width: 768px) {
+  .adp-table tr { display: table-row; }
+  .adp-table .c-amt { display: table-cell; white-space: nowrap; }
+  .adp-table .c-when { white-space: nowrap; font-size: .9rem; }
+  .adp-table .c-txn { max-width: 260px; }
+  .adp-table tbody tr.dup { background: #fff7f7; }
+
+  .adp-review { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .adp-proof img { max-height: 70vh; }
+}

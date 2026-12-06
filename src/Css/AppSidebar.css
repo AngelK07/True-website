@@ -21,16 +21,22 @@
 .sb-side button:focus-visible, .sb-mobilebar button:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
 
 .sb-side-head { display: flex; align-items: center; justify-content: space-between; }
-.sb-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
-.sb-logo {
-  width: 34px; height: 34px; flex: none;
-  display: grid; place-items: center;
-  background: #fff; border-radius: 9px;
-}
-.sb-logo img { width: 24px; height: 24px; object-fit: contain; }
-.sb-name { font-weight: 800; font-size: 14.5px; letter-spacing: -0.01em; }
+/* Shared <Logo>. Desktop: mark's left edge lines up with the nav icons (12px item padding). */
+.hcm-logo.sb-brand { gap: 10px; padding: 0 12px; }
+.sb-brand .hcm-logo__name { font-weight: 800; font-size: 14.5px; letter-spacing: -0.01em; }
 
 .sb-close { display: none; }
+
+/* Unread count on the Messages nav item */
+.sb-item-badge {
+  margin-left: auto;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  display: grid; place-items: center;
+  border-radius: 99px;
+  background: #c9413b; color: #fff;
+  font-size: 10.5px; font-weight: 800; line-height: 1;
+}
+.sb-bar-actions { display: flex; align-items: center; gap: 8px; }
 
 .sb-nav { display: flex; flex-direction: column; gap: 3px; }
 .sb-item {
@@ -92,8 +98,7 @@
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     z-index: 30;
   }
-  .sb-mobilebar .sb-brand { padding: 0; }
-  .sb-mobilebar .sb-logo { background: #143d26; }
+  .hcm-logo.sb-brand { padding: 0; } /* drawer + top bar: flush with their 16px/12px padding */
   .sb-menu {
     width: 38px; height: 38px;
     display: grid; place-items: center;
@@ -107,7 +112,8 @@
 @media (max-width: 900px) {
   .sb-bottom {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     position: fixed; left: 0; right: 0; bottom: 0;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     background: #fff;

@@ -1,8 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
-  FiBookOpen,
-  FiSearch,
   FiMenu,
   FiX,
   FiChevronDown,
@@ -14,47 +12,44 @@ import {
   FiPlay,
 } from "react-icons/fi";
 import {
-  FaYoutube,
-  FaDiscord,
-  FaFacebook,
-  FaInstagram,
-  FaXTwitter,
   FaGraduationCap,
   FaCirclePlay,
   FaClipboardCheck,
   FaTrophy,
   FaFileLines,
   FaListCheck,
+  FaTowerBroadcast,
+  FaCalendarDays,
 } from "react-icons/fa6";
 import "../Css/Home.css";
-import logo from "../assets/testlogo.png";
+import { EMAIL } from "../config/contacts";
+import Logo from "../../components/Logo";
+import SocialLinks from "../../components/SocialLinks";
 import mountain from "../assets/mountain.png";
 import topperImage1 from "../assets/topperimage1.png";
 import topperImage2 from "../assets/topperimage2.png";
 import topperImage3 from "../assets/topperimage3.png";
 import topperImage4 from "../assets/topperimage4.png";
 import topperImage5 from "../assets/topperimage5.png";
+import sethscope from "../assets/sethscope.png";
+import heroImage from "../assets/home/hero.webp";
+import buildingSketch from "../assets/home/building.svg";
+import leafBranch from "../assets/home/leaf-left.svg";
 
 /* ================================================================== */
 /*  EDIT ME: images                                                    */
-/*  Every image is a placeholder until you fill in `src`.              */
-/*  Example:  import heroImg from "../assets/hero.png";                */
-/*            hero: { src: heroImg, ... }                              */
+/*  Files under /images/home/ go in public/images/home/. Until a file   */
+/*  exists, its slot shows a dashed placeholder with the size wanted.  */
+/*  w/h = the file's pixel size (it sets the aspect ratio).            */
 /* ================================================================== */
 const IMAGES = {
-  hero: { src: "", w: 900, h: 1000, label: "Hero student image" },
-  avatars: [
-    { src: "", w: 80, h: 80, label: "Avatar 1" },
-    { src: "", w: 80, h: 80, label: "Avatar 2" },
-    { src: "", w: 80, h: 80, label: "Avatar 3" },
-    { src: "", w: 80, h: 80, label: "Avatar 4" },
-  ],
-  stethoscope: { src: "", w: 160, h: 260, label: "Stethoscope" },
-  building: { src: "", w: 600, h: 400, label: "Building sketch" },
-  laptop: { src: "", w: 900, h: 560, label: "Laptop / platform screenshot" },
-  mountain: { src: "", w: 360, h: 120, label: "Mountain" },
-  leafLeft: { src: "", w: 120, h: 160, label: "Leaf left" },
-  leafRight: { src: "", w: 120, h: 160, label: "Leaf right" },
+  hero: { src: heroImage, w: 1200, h: 1500, label: "Hero student image", eager: true },
+  stethoscope: { src: sethscope, w: 1200, h: 1200, label: "Stethoscope" },
+  building: { src: buildingSketch, w: 1200, h: 800, label: "Building sketch" },
+  laptop: { src: "/images/home/platform.webp", w: 1800, h: 1120, label: "Platform screenshot" },
+  mountain: { src: mountain, w: 678, h: 452, label: "Mountain" },
+  leafLeft: { src: leafBranch, w: 240, h: 320, label: "Leaf left" },
+  leafRight: { src: leafBranch, w: 240, h: 320, label: "Leaf right" },
 };
 
 // Put your demo / tour video file or URL here (mp4). Empty = placeholder popup.
@@ -66,32 +61,30 @@ const VIDEO_URL = "";
 const PATHS = {
   home: "/",
   login: "/login",
-  enroll: "/enroll",
-  search: "/search",
-  startLearning: "/start",
-  about: "/about",
+  enroll: "/login",
+  startLearning: "/login",
+  about: "#contact", // no About page yet: scrolls to the footer
 };
 
 const NAV_ITEMS = [
   { label: "Home", to: "/" },
-  { label: "About", to: "/about" },
+  { label: "About", to: PATHS.about },
   {
     label: "Features",
     items: [
       { label: "MCQ Practice", to: "/QuizSelection" },
-      { label: "Videos Lectures", to: "/videos" },
-      { label: "Example 3", to: "/features/3" },
+      { label: "Video Lectures", to: "/videos" },
+      { label: "Test History", to: "/history" },
     ],
   },
   {
     label: "Resources",
     items: [
-      { label: "Example 1", to: "/resources/1" },
-      { label: "Example 2", to: "/resources/2" },
-      { label: "Example 3", to: "/resources/3" },
+      { label: "Notes", to: "/notes" },
+      { label: "Routines", to: "/routines" },
     ],
   },
-  { label: "Contact", to: "/contact" },
+  { label: "Contact", to: "#contact" },
 ];
 
 const STRIP = [
@@ -109,10 +102,42 @@ const WHY = [
 ];
 
 const ACTION_FEATURES = [
-  { Icon: FaFileLines, title: "Notes & Resources", text: "Access detailed notes chapter-wise." },
-  { Icon: FaCirclePlay, title: "Video Lectures", text: "Learn from expert mentors." },
-  { Icon: FaClipboardCheck, title: "MCQ Practice", text: "Sharpen your skills with exam-style questions.", to: "/QuizSelection" },
-  { Icon: FaListCheck, title: "Track Progress", text: "Know where you stand." },
+  {
+    Icon: FaFileLines,
+    title: "Notes & Resources",
+    text: "Chapter-wise notes for every CEE subject, organised so you can revise a topic in minutes.",
+    to: "/notes",
+  },
+  {
+    Icon: FaCirclePlay,
+    title: "Video Lectures",
+    text: "Clear video lessons from expert mentors. Pause, replay and learn at your own pace.",
+    to: "/videos",
+  },
+  {
+    Icon: FaClipboardCheck,
+    title: "MCQ Practice",
+    text: "Practise exam-style questions by subject and chapter, or take a full CEE mock test.",
+    to: "/QuizSelection",
+  },
+  {
+    Icon: FaTowerBroadcast,
+    title: "Live Tests",
+    text: "Sit the same paper as everyone else, at the same time, and see where you rank.",
+    to: "/QuizSelection?tab=live",
+  },
+  {
+    Icon: FaCalendarDays,
+    title: "Study Routines",
+    text: "Follow a day-by-day routine so you always know what to study next.",
+    to: "/routines",
+  },
+  {
+    Icon: FaListCheck,
+    title: "Track Progress",
+    text: "Review every test you have taken, check your answers and see how you improve.",
+    to: "/history",
+  },
 ];
 
 const STEPS = [
@@ -163,36 +188,41 @@ const TOPPERS = [
 
 const FOOTER_QUICK_LINKS = [
   { label: "Home", to: "/" },
-  { label: "About", to: "/about" },
+  { label: "About", to: PATHS.about },
   { label: "Features", to: "/features/1" },
-  { label: "Contact", to: "/contact" },
+  { label: "Contact", to: "#contact" },
 ];
 
 const FOOTER_RESOURCES = [
-  { label: "Notes", to: "/resources/1" },
+  { label: "Notes", to: "/notes" },
   { label: "MCQs", to: "/QuizSelection" },
   { label: "Videos", to: "/videos" },
   { label: "Results", to: "/results" },
 ];
 
-const SOCIALS = [
-  { label: "YouTube", href: "#", Icon: FaYoutube },
-  { label: "Discord", href: "#", Icon: FaDiscord },
-  { label: "Facebook", href: "#", Icon: FaFacebook },
-  { label: "Instagram", href: "#", Icon: FaInstagram },
-  { label: "X", href: "#", Icon: FaXTwitter },
-];
-
-const CONTACT_EMAIL = "highcarementor@gmail.com";
 
 /* ================================================================== */
 /*  Reusable pieces                                                    */
 /* ================================================================== */
 
-// Shows the real image when `src` is set, otherwise a dashed placeholder with its size.
+// Shows the image when `src` is set and loads, otherwise a dashed placeholder with its size.
+// Everything below the fold loads lazily; pass eager on the hero.
 function ImageSlot({ image, alt = "", className = "" }) {
-  if (image.src) {
-    return <img src={image.src} alt={alt} className={`hm-slot hm-slot--img ${className}`} />;
+  const [failed, setFailed] = useState(false);
+  if (image.src && !failed) {
+    return (
+      <img
+        src={image.src}
+        alt={alt}
+        width={image.w}
+        height={image.h}
+        loading={image.eager ? "eager" : "lazy"}
+        fetchPriority={image.eager ? "high" : undefined}
+        decoding="async"
+        className={`hm-slot hm-slot--img ${className}`}
+        onError={() => setFailed(true)}
+      />
+    );
   }
   return (
     <div
@@ -209,16 +239,8 @@ function ImageSlot({ image, alt = "", className = "" }) {
   );
 }
 
-function Logo() {
-  return (
-    <Link to={PATHS.home} className="hm-logo" aria-label="HighCareMentor home">
-      <img src={logo} alt="" className="hm-logo__img" />
-      <span className="hm-logo__text">
-        <span className="hm-logo__name">HighCareMentor</span>
-        <span className="hm-logo__tagline">Learn · Practice · Excel</span>
-      </span>
-    </Link>
-  );
+function HomeLogo({ size }) {
+  return <Logo to={PATHS.home} size={size} tagline className="hm-logo" />;
 }
 
 function VideoModal({ onClose }) {
@@ -250,6 +272,26 @@ function VideoModal({ onClose }) {
   );
 }
 
+// Links whose `to` starts with "#" scroll to that id on this page (e.g. Contact -> footer).
+function NavLink({ to, className, onClick, children }) {
+  if (to.startsWith("#")) {
+    return (
+      <a
+        href={to}
+        className={className}
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById(to.slice(1))?.scrollIntoView({ behavior: "smooth" });
+          onClick?.();
+        }}
+      >
+        {children}
+      </a>
+    );
+  }
+  return <Link to={to} className={className} onClick={onClick}>{children}</Link>;
+}
+
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -273,7 +315,7 @@ function Navbar() {
   return (
     <header className="hm-nav" ref={navRef}>
       <div className="hm-nav__inner">
-        <Logo />
+        <HomeLogo size={48} />
 
         <nav className={`hm-nav__menu ${menuOpen ? "hm-nav__menu--open" : ""}`} aria-label="Main">
           <ul className="hm-nav__list">
@@ -306,13 +348,13 @@ function Navbar() {
                 </li>
               ) : (
                 <li key={item.label} className="hm-nav__item">
-                  <Link
+                  <NavLink
                     to={item.to}
                     className={`hm-nav__link ${item.label === "Home" ? "hm-nav__link--active" : ""}`}
                     onClick={closeAll}
                   >
                     {item.label}
-                  </Link>
+                  </NavLink>
                 </li>
               )
             )}
@@ -329,9 +371,6 @@ function Navbar() {
         </nav>
 
         <div className="hm-nav__actions hm-nav__actions--bar">
-          <Link to={PATHS.search} className="hm-nav__icon-btn" aria-label="Search">
-            <FiSearch />
-          </Link>
           <Link to={PATHS.login} className="hm-btn hm-btn--outline hm-nav__desktop-only">
             Login
           </Link>
@@ -355,10 +394,10 @@ function Navbar() {
 
 function Footer() {
   return (
-    <footer className="hm-footer">
+    <footer className="hm-footer" id="contact">
       <div className="hm-footer__inner">
         <div className="hm-footer__brand">
-          <Logo />
+          <HomeLogo size={64} />
         </div>
 
         <div className="hm-footer__col">
@@ -366,9 +405,9 @@ function Footer() {
           <ul className="hm-footer__list">
             {FOOTER_QUICK_LINKS.map((l) => (
               <li key={l.label}>
-                <Link to={l.to} className="hm-footer__link">
+                <NavLink to={l.to} className="hm-footer__link">
                   {l.label}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </ul>
@@ -389,16 +428,10 @@ function Footer() {
 
         <div className="hm-footer__col hm-footer__col--contact">
           <h3 className="hm-footer__heading">Get in Touch</h3>
-          <a href={`mailto:${CONTACT_EMAIL}`} className="hm-footer__email">
-            <FiMail aria-hidden="true" /> {CONTACT_EMAIL}
+          <a href={`mailto:${EMAIL}`} className="hm-footer__email">
+            <FiMail aria-hidden="true" /> {EMAIL}
           </a>
-          <div className="hm-footer__socials">
-            {SOCIALS.map(({ label, href, Icon }) => (
-              <a key={label} href={href} className="hm-footer__social" aria-label={label}>
-                <Icon />
-              </a>
-            ))}
-          </div>
+          <SocialLinks className="hm-footer__socials" linkClassName="hm-footer__social" />
         </div>
 
         <p className="hm-footer__quote">
@@ -407,7 +440,7 @@ function Footer() {
       </div>
 
       <div className="hm-footer__bottom">
-        <span>© 2025 HighCareMentor. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} HighCareMentor. All rights reserved.</span>
         <span>
           Built with <span className="hm-footer__heart">♥</span> for CEE Aspirants
         </span>
@@ -446,25 +479,28 @@ export default function Home() {
                 <Link to={PATHS.startLearning} className="hm-btn hm-btn--solid hm-btn--lg">
                   Start Learning <FiArrowRight aria-hidden="true" />
                 </Link>
-                <button type="button" className="hm-btn hm-btn--outline hm-btn--lg" onClick={() => setVideoOpen(true)}>
-                  <FiPlay aria-hidden="true" /> Watch Demo
-                </button>
+                {VIDEO_URL && (
+                  <button type="button" className="hm-btn hm-btn--outline hm-btn--lg" onClick={() => setVideoOpen(true)}>
+                    <FiPlay aria-hidden="true" /> Watch Demo
+                  </button>
+                )}
               </div>
               <div className="hm-trusted">
                 <div className="hm-avatars">
-                  {IMAGES.avatars.map((img) => (
-                    <ImageSlot key={img.label} image={img} alt="" className="hm-avatar hm-slot--small" />
+                  {/* Our real toppers (first four from TOPPERS below). */}
+                  {TOPPERS.slice(0, 4).map((t) => (
+                    <ImageSlot key={t.name} image={{ src: t.image, w: 80, h: 80 }} alt={t.name}
+                      className="hm-avatar hm-slot--small" />
                   ))}
                 </div>
                 <p className="hm-trusted__text">
-                  <strong>Trusted by 10,000+</strong>
+                  <strong>200+ students impacted</strong>
                   <span>CEE Aspirants</span>
                 </p>
               </div>
             </div>
 
             <div className="hm-hero__media">
-              <div className="hm-hero__arc" />
               <ImageSlot image={IMAGES.hero} alt="Student preparing for the CEE" className="hm-hero__img" />
             </div>
           </div>
@@ -496,9 +532,9 @@ export default function Home() {
               CEE. We combine expert guidance, structured resources and smart practice tools to help you achieve your
               medical dream.
             </p>
-            <Link to={PATHS.about} className="hm-btn hm-btn--solid">
+            <NavLink to={PATHS.about} className="hm-btn hm-btn--solid">
               Know More <FiArrowRight aria-hidden="true" />
-            </Link>
+            </NavLink>
           </div>
 
           <div className="hm-about__stetho">
@@ -532,22 +568,29 @@ export default function Home() {
               <p className="hm-action__sub">
                 From notes to mock tests — see how easy and effective your preparation can be.
               </p>
-              <button type="button" className="hm-btn hm-btn--white" onClick={() => setVideoOpen(true)}>
-                Watch Platform Tour <FiPlay aria-hidden="true" />
-              </button>
+              {VIDEO_URL && (
+                <button type="button" className="hm-btn hm-btn--white" onClick={() => setVideoOpen(true)}>
+                  Watch Platform Tour <FiPlay aria-hidden="true" />
+                </button>
+              )}
             </div>
 
+            {/* Platform screenshot / tour video: hidden for now. To bring it back, uncomment this
+                block and change `.hm-action` to 3 columns in Home.css (see the note there).
             <div className="hm-action__media">
               <ImageSlot image={IMAGES.laptop} alt="HighCareMentor dashboard" />
-              <button
-                type="button"
-                className="hm-action__play"
-                aria-label="Play platform tour"
-                onClick={() => setVideoOpen(true)}
-              >
-                <FiPlay />
-              </button>
+              {VIDEO_URL && (
+                <button
+                  type="button"
+                  className="hm-action__play"
+                  aria-label="Play platform tour"
+                  onClick={() => setVideoOpen(true)}
+                >
+                  <FiPlay />
+                </button>
+              )}
             </div>
+            */}
 
             <ul className="hm-action__features">
               {ACTION_FEATURES.map(({ Icon, title, text, to }) => {
@@ -604,7 +647,7 @@ export default function Home() {
             {TOPPERS.map((t) => (
               <figure key={t.name} className="hm-testi__card">
                 <ImageSlot
-                  image={{ src: t.image }}
+                  image={{ src: t.image, w: 112, h: 112 }}
                   alt={`${t.name} – HighCareMentor topper`}
                   className="hm-testi__avatar hm-slot--small"
                 />
@@ -623,8 +666,8 @@ export default function Home() {
             <div className="hm-impact">
               <FaTrophy className="hm-impact__icon" aria-hidden="true" />
               <p className="hm-impact__title">Our Impact</p>
-              <p className="hm-impact__number">10K+</p>
-              <p className="hm-impact__label">Students Empowered</p>
+              <p className="hm-impact__number">200+</p>
+              <p className="hm-impact__label">Students Impacted</p>
             </div>
           </div>
         </section>
@@ -632,10 +675,11 @@ export default function Home() {
         {/* ---------------- CTA banner ---------------- */}
         <section className="hm-section hm-container">
           <div className="hm-cta">
-             <img src={mountain} alt="Mountain landscape" className="hm-cta__img" />
+            <img src={IMAGES.mountain.src} alt="" width={IMAGES.mountain.w} height={IMAGES.mountain.h}
+              loading="lazy" decoding="async" className="hm-cta__img" />
             <div className="hm-cta__text">
               <h2 className="hm-cta__title">Ready to Begin Your CEE Preparation?</h2>
-              <p className="hm-cta__sub">Join thousands of successful students today.</p>
+              <p className="hm-cta__sub">Join 200+ students preparing with us.</p>
             </div>
             <Link to={PATHS.enroll} className="hm-btn hm-btn--white hm-btn--lg">
               Enroll Now <FiArrowRight aria-hidden="true" />

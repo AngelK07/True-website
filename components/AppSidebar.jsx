@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import logo from '../src/assets/logo.png'
+import { useAuth } from '../context/authProvider'
+import { useUnreadMessages } from '../context/unreadMessages'
+import Logo from './Logo'
 import '../src/Css/AppSidebar.css'
 
 const ICONS = {
@@ -9,11 +11,13 @@ const ICONS = {
   play: <><rect x="3" y="5" width="18" height="14" rx="2" /><polygon points="10 9 15 12 10 15 10 9" /></>,
   notes: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>,
   chart: <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2" /></>,
   history: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></>,
   live: <><circle cx="12" cy="12" r="2.5" /><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2" /></>,
   crown: <path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  chat: <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" />,
   more: <><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></>,
 }
 
@@ -30,8 +34,9 @@ const NAV = [
   { key: 'live', label: 'Live Test', icon: 'live', path: '/QuizSelection?tab=live' },
   { key: 'videos', label: 'Videos', icon: 'play', path: '/Videos' },
   { key: 'notes', label: 'Notes', icon: 'notes', path: '/notes' },
-  { key: 'results', label: 'Results', icon: 'chart', path: '/history' },
+  { key: 'routines', label: 'Routines', icon: 'calendar', path: '/routines' },
   { key: 'history', label: 'History', icon: 'history', path: '/history' },
+  { key: 'messages', label: 'Messages', icon: 'chat', path: '/messages', badge: true },
 ]
 
 /**
@@ -40,11 +45,15 @@ const NAV = [
  * onNavigate(path) lets a page intercept navigation (e.g. confirm leaving a test).
  */
 // Mobile bottom tab bar (opt-in via bottomNav). "More" opens the drawer.
-const BOTTOM = ['home', 'mcq', 'videos', 'notes']
+const BOTTOM = ['home', 'mcq', 'videos', 'notes', 'routines']
 
 export default function AppSidebar({ active = 'mcq', onNavigate, hideMobileBar = false, bottomNav = false }) {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const { count: unread } = useUnreadMessages()
   const [open, setOpen] = useState(false)
+  // Unread mentor messages: shown on the Messages item, hidden at 0, "9+" above 9.
+  const unreadBadge = user && unread > 0 ? (unread > 9 ? '9+' : String(unread)) : ''
 
   const go = (path) => {
     setOpen(false)
@@ -52,12 +61,7 @@ export default function AppSidebar({ active = 'mcq', onNavigate, hideMobileBar =
     else navigate(path)
   }
 
-  const brand = (
-    <div className="sb-brand">
-      <span className="sb-logo"><img src={logo} alt="" /></span>
-      <span className="sb-name">HighCareMentor</span>
-    </div>
-  )
+  const brand = <Logo size={34} className="sb-brand" />
 
   return (
     <>
@@ -79,6 +83,9 @@ export default function AppSidebar({ active = 'mcq', onNavigate, hideMobileBar =
             >
               <Icon name={item.icon} size={19} />
               <span>{item.label}</span>
+              {item.badge && unreadBadge && (
+                <span className="sb-item-badge" aria-label={`${unread} unread`}>{unreadBadge}</span>
+              )}
             </button>
           ))}
         </nav>
@@ -94,9 +101,11 @@ export default function AppSidebar({ active = 'mcq', onNavigate, hideMobileBar =
       {!hideMobileBar && (
         <header className="sb-mobilebar">
           {brand}
-          <button type="button" className="sb-menu" aria-label="Open menu" onClick={() => setOpen(true)}>
-            <Icon name="menu" />
-          </button>
+          <span className="sb-bar-actions">
+            <button type="button" className="sb-menu" aria-label="Open menu" onClick={() => setOpen(true)}>
+              <Icon name="menu" />
+            </button>
+          </span>
         </header>
       )}
 

@@ -183,6 +183,11 @@ export async function deleteSolution(mcqId) {
 async function callBunny(body) {
   const { data, error } = await supabase.functions.invoke('bunny-video', { body })
   if (error) {
+    if (error.name === 'FunctionsFetchError') {
+      // The browser got no usable response: usually the function isn't deployed (the 404
+      // preflight fails CORS), or the network is down.
+      throw new Error("Couldn't reach the bunny-video Edge Function. Check it is deployed and you're online.")
+    }
     let msg = error.message
     let status = error.context?.status
     try {

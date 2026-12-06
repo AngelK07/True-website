@@ -4,7 +4,7 @@ import { useAuth } from '../context/authProvider'
 import supabase from '../API/supabase'
 
 export default function AdminRoute({ children }) {
-  const { user, authReady } = useAuth()
+  const { user, authReady, profileReady, needsProfile } = useAuth()
   const [result, setResult] = useState({ uid: null, isAdmin: false })
   const uid = user?.id
 
@@ -20,6 +20,8 @@ export default function AdminRoute({ children }) {
 
   if (!authReady) return <p style={{ padding: 24 }}>Checking access…</p>
   if (!user) return <Navigate to="/Login" replace />
+  if (!profileReady) return <p style={{ padding: 24 }}>Checking access…</p>
+  if (needsProfile) return <Navigate to="/complete-profile" replace />
   if (result.uid !== uid) return <p style={{ padding: 24 }}>Checking access…</p>
   if (!result.isAdmin) return <Navigate to="/Home" replace />
   return children

@@ -263,7 +263,6 @@
 }
 
 @media (max-width: 480px) {
-  .qs-head-actions .qs-icon-btn:first-child { display: none; }
   .qs-variants { grid-template-columns: 1fr; }
   .qs-dist { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .qs-dist-cell { padding: 10px 2px; }

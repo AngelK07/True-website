@@ -1,37 +1,33 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  FiBookOpen,
-  FiSearch,
   FiMenu,
   FiX,
   FiChevronDown,
   FiMail,
   FiArrowRight,
 } from "react-icons/fi";
-import {
-  FaYoutube,
-  FaDiscord,
-  FaFacebook,
-  FaInstagram,
-  FaXTwitter,
-} from "react-icons/fa6";
 import "../Css/Login.css";
+import { EMAIL } from "../config/contacts";
+import Logo from "../../components/Logo";
+import SocialLinks from "../../components/SocialLinks";
+import heroImage from "../assets/home/hero.webp";
 import { useAuth } from "../../context/authProvider"; // <-- adjust path to your AuthProvider
 
 /* ------------------------------------------------------------------ */
 /*  EDIT ME: images and paths                                          */
 /* ------------------------------------------------------------------ */
-import heroImg from "../assets/logo.png";
-const HERO_IMAGE = heroImg;
+// Same image as the Home hero (src/assets/home/hero.webp, 1200 × 1500).
+const HERO_IMAGE = heroImage;
 
 const PATHS = {
   home: "/",
-  contact: "/contact",
-  enroll: "/enroll",
-  search: "/search",
+  contact: "#contact", // scrolls to the footer
+  about: "#contact", // no About page yet: scrolls to the footer
+  enroll: "/login",
   login: "/login",
   afterLogin: "/QuizSelection",
+  completeProfile: "/complete-profile",
 };
 
 // Must match "OTP length" in Supabase Dashboard > Auth > Providers > Email.
@@ -40,64 +36,66 @@ const RESEND_SECONDS = 30;
 
 const NAV_ITEMS = [
   { label: "Home", to: "/" },
-  { label: "About", to: "/about" },
+  { label: "About", to: PATHS.about },
   {
     label: "Features",
     items: [
-      { label: "Example 1", to: "/features/1" },
-      { label: "Example 2", to: "/features/2" },
-      { label: "Example 3", to: "/features/3" },
+      { label: "MCQ Practice", to: "/QuizSelection" },
+      { label: "Video Lectures", to: "/videos" },
+      { label: "Test History", to: "/history" },
     ],
   },
   {
     label: "Resources",
     items: [
-      { label: "Example 1", to: "/resources/1" },
-      { label: "Example 2", to: "/resources/2" },
-      { label: "Example 3", to: "/resources/3" },
+      { label: "Notes", to: "/notes" },
+      { label: "Routines", to: "/routines" },
     ],
   },
-  { label: "Contact", to: "/contact" },
+  { label: "Contact", to: PATHS.contact },
 ];
 
 const FOOTER_QUICK_LINKS = [
   { label: "Home", to: "/" },
-  { label: "About", to: "/about" },
+  { label: "About", to: PATHS.about },
   { label: "Features", to: "/features/1" },
-  { label: "Contact", to: "/contact" },
+  { label: "Contact", to: PATHS.contact },
 ];
 
 const FOOTER_RESOURCES = [
-  { label: "Notes", to: "/resources/1" },
-  { label: "MCQs", to: "/resources/2" },
-  { label: "Videos", to: "/resources/3" },
+  { label: "Notes", to: "/notes" },
+  { label: "MCQs", to: "/QuizSelection" },
+  { label: "Videos", to: "/videos" },
   { label: "Results", to: "/results" },
 ];
 
-const SOCIALS = [
-  { label: "YouTube", href: "#", Icon: FaYoutube },
-  { label: "Discord", href: "#", Icon: FaDiscord },
-  { label: "Facebook", href: "#", Icon: FaFacebook },
-  { label: "Instagram", href: "#", Icon: FaInstagram },
-  { label: "X", href: "#", Icon: FaXTwitter },
-];
-
-const CONTACT_EMAIL = "highcarementor@gmail.com";
 
 /* ------------------------------------------------------------------ */
 /*  Small pieces                                                       */
 /* ------------------------------------------------------------------ */
 
-function Logo() {
-  return (
-    <Link to={PATHS.home} className="logo" aria-label="HighCareMentor home">
-      <FiBookOpen className="logo__icon" aria-hidden="true" />
-      <span className="logo__text">
-        <span className="logo__name">HighCareMentor</span>
-        <span className="logo__tagline">Learn · Practice · Excel</span>
-      </span>
-    </Link>
-  );
+function SiteLogo({ size = 40 }) {
+  return <Logo to={PATHS.home} size={size} tagline className="logo" />;
+}
+
+// Links whose `to` starts with "#" scroll to that id on this page (e.g. Contact -> footer).
+function NavLink({ to, className, onClick, children }) {
+  if (to.startsWith("#")) {
+    return (
+      <a
+        href={to}
+        className={className}
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById(to.slice(1))?.scrollIntoView({ behavior: "smooth" });
+          onClick?.();
+        }}
+      >
+        {children}
+      </a>
+    );
+  }
+  return <Link to={to} className={className} onClick={onClick}>{children}</Link>;
 }
 
 function Navbar() {
@@ -123,7 +121,7 @@ function Navbar() {
   return (
     <header className="navbar" ref={navRef}>
       <div className="navbar__inner">
-        <Logo />
+        <SiteLogo />
 
         <nav
           className={`navbar__menu ${menuOpen ? "navbar__menu--open" : ""}`}
@@ -163,9 +161,9 @@ function Navbar() {
                 </li>
               ) : (
                 <li key={item.label} className="navbar__item">
-                  <Link to={item.to} className="navbar__link" onClick={closeAll}>
+                  <NavLink to={item.to} className="navbar__link" onClick={closeAll}>
                     {item.label}
-                  </Link>
+                  </NavLink>
                 </li>
               )
             )}
@@ -182,9 +180,6 @@ function Navbar() {
         </nav>
 
         <div className="navbar__actions navbar__actions--bar">
-          <Link to={PATHS.search} className="navbar__search" aria-label="Search">
-            <FiSearch />
-          </Link>
           <Link to={PATHS.login} className="btn btn--outline navbar__desktop-only">
             Login
           </Link>
@@ -208,10 +203,10 @@ function Navbar() {
 
 function Footer() {
   return (
-    <footer className="footer">
+    <footer className="footer" id="contact">
       <div className="footer__inner">
         <div className="footer__brand">
-          <Logo />
+          <SiteLogo size={56} />
         </div>
 
         <div className="footer__col">
@@ -219,9 +214,9 @@ function Footer() {
           <ul className="footer__list">
             {FOOTER_QUICK_LINKS.map((l) => (
               <li key={l.label}>
-                <Link to={l.to} className="footer__link">
+                <NavLink to={l.to} className="footer__link">
                   {l.label}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </ul>
@@ -242,16 +237,10 @@ function Footer() {
 
         <div className="footer__col footer__col--contact">
           <h3 className="footer__heading">Get in Touch</h3>
-          <a href={`mailto:${CONTACT_EMAIL}`} className="footer__email">
-            <FiMail aria-hidden="true" /> {CONTACT_EMAIL}
+          <a href={`mailto:${EMAIL}`} className="footer__email">
+            <FiMail aria-hidden="true" /> {EMAIL}
           </a>
-          <div className="footer__socials">
-            {SOCIALS.map(({ label, href, Icon }) => (
-              <a key={label} href={href} className="footer__social" aria-label={label}>
-                <Icon />
-              </a>
-            ))}
-          </div>
+          <SocialLinks className="footer__socials" linkClassName="footer__social" />
         </div>
 
         <p className="footer__quote">Together towards a brighter medical future.</p>
@@ -271,7 +260,7 @@ function Footer() {
 
 export default function Login() {
   const navigate = useNavigate();
-  const { user, loading, sendCode, verifyCode, authError } = useAuth();
+  const { user, loading, sendCode, verifyCode, authError, profileReady, needsProfile } = useAuth();
 
   const [step, setStep] = useState("email"); // "email" | "code"
   const [email, setEmail] = useState("");
@@ -279,10 +268,12 @@ export default function Login() {
   const [localError, setLocalError] = useState("");
   const [cooldown, setCooldown] = useState(0);
 
-  // Already logged in (or just logged in): leave this page.
+  // Already logged in (or just logged in): leave this page, via the profile form if
+  // the name isn't set yet.
   useEffect(() => {
-    if (user) navigate(PATHS.afterLogin, { replace: true });
-  }, [user, navigate]);
+    if (user && profileReady)
+      navigate(needsProfile ? PATHS.completeProfile : PATHS.afterLogin, { replace: true });
+  }, [user, profileReady, needsProfile, navigate]);
 
   // Resend cooldown timer.
   useEffect(() => {
@@ -456,18 +447,17 @@ export default function Login() {
 
             <p className="login-card__access">
               Don't have access?{" "}
-              <Link to={PATHS.contact} className="login-card__access-link">
+              <NavLink to={PATHS.contact} className="login-card__access-link">
                 Contact us
-              </Link>
+              </NavLink>
             </p>
           </div>
         </section>
 
         {/* Right: hero image */}
         <aside className="login-hero" aria-hidden={HERO_IMAGE ? undefined : "true"}>
-          <div className="login-hero__arc" />
           {HERO_IMAGE ? (
-            <img src={HERO_IMAGE} alt="Student preparing for the CEE" className="login-hero__img" />
+            <img src={HERO_IMAGE} alt="HighCareMentor scholarship holders" width={1200} height={1500} className="login-hero__img" />
           ) : (
             <div className="login-hero__placeholder">
               <strong>Hero image</strong>

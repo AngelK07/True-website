@@ -238,39 +238,26 @@
 /* ------------------------------------------------------------------ */
 /*  Logo                                                               */
 /* ------------------------------------------------------------------ */
-.hm-logo {
-  display: inline-flex;
-  align-items: center;
+/* Shared <Logo> (components/Logo.jsx). The mark is tight-cropped, so the logo's
+   left edge is the container's content edge: no margin/padding nudges here. */
+.hcm-logo.hm-logo {
   gap: var(--icon-gap);
   color: var(--green-900);
 }
 
-.hm-logo__icon,
-.hm-logo__img {
-  width: 80px;
-  height: 80px;
-  flex-shrink: 0;
-  object-fit: contain; /* Ensures the image scales nicely without distortion */
-}
-
-.hm-logo__icon {
-  stroke-width: 1.6;
-}
-.hm-logo__text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-
-.hm-logo__name {
+.hm-logo .hcm-logo__name {
   font-family: var(--font-heading);
   font-size: 1.35rem;
-  font-weight: 700;
 }
 
-.hm-logo__tagline {
-  font-size: 0.7rem;
+.hm-logo .hcm-logo__tagline {
   color: var(--ink-soft);
+  opacity: 1;
+}
+
+.hm-nav .hcm-logo__mark {
+  width: 44px;
+  height: 44px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -499,19 +486,6 @@
   min-height: 280px;
 }
 
-.hm-hero__arc {
-  position: absolute;
-  bottom: -20%;
-  left: 50%;
-  width: 85%;
-  max-width: 460px;
-  aspect-ratio: 1;
-  transform: translateX(-50%);
-  border: 22px solid var(--green-700);
-  border-radius: 50%;
-  opacity: 0.8;
-}
-
 .hm-hero__img {
   position: relative;
   z-index: 1;
@@ -581,7 +555,8 @@
   right: 0;
   bottom: 0;
   width: 55%;
-  opacity: 0.35;
+  opacity: 0.2; /* faint line-art behind the text; keep it ≤ 0.25 */
+  pointer-events: none;
 }
 
 .hm-why__content {
@@ -681,6 +656,16 @@
   display: flex;
   align-items: flex-start;
   gap: var(--item-gap);
+  padding: var(--space-4);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.hm-action__feature:has(a):hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .hm-action__feature-icon {
@@ -876,6 +861,7 @@
 
 .hm-cta__img {
   width: 150px;
+  height: auto;
 }
 
 .hm-cta .hm-slot {
@@ -954,6 +940,7 @@
 /*  Footer                                                             */
 /* ------------------------------------------------------------------ */
 .hm-footer {
+  scroll-margin-top: var(--nav-height); /* Contact link lands below the sticky nav */
   background: var(--cream);
   border-top: 1px solid var(--line);
 }
@@ -1059,12 +1046,7 @@
     gap: var(--space-3);
   }
 
-  .hm-nav .hm-logo__img {
-    width: 48px;
-    height: 48px;
-  }
-
-  .hm-nav .hm-logo__name {
+  .hm-nav .hm-logo .hcm-logo__name {
     font-size: 1.15rem;
   }
 
@@ -1204,12 +1186,6 @@
     min-height: 480px;
   }
 
-  .hm-hero__arc {
-    bottom: -10%;
-    max-width: 520px;
-    border-width: 28px;
-  }
-
   .hm-hero__img {
     width: 80%;
     max-width: 480px;
@@ -1226,13 +1202,14 @@
     margin: 0 auto;
   }
 
+  /* Text | features. With the screenshot back: 1fr 1.25fr 0.9fr and features 1 column. */
   .hm-action {
-    grid-template-columns: 1fr 1.25fr 0.9fr;
+    grid-template-columns: 1fr 2fr;
     align-items: center;
   }
 
   .hm-action__features {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 
   .hm-steps__row {
@@ -1324,6 +1301,7 @@
 
   .hm-testi__leaf--right {
     right: calc(-1 * var(--space-6));
+    transform: scaleX(-1); /* same file as the left leaf, mirrored */
   }
 }
 

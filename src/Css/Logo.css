@@ -1,0 +1,17 @@
+/* Shared logo (components/Logo.jsx). Layout only: colours and fonts come from each page.
+   The mark is a tight-cropped transparent image, so its left edge is the logo's left edge:
+   no extra margin or padding here, so it lines up with whatever container holds it. */
+.hcm-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: none;
+  line-height: 1;
+}
+.hcm-logo__mark { display: block; flex: none; object-fit: contain; }
+.hcm-logo__text { display: flex; flex-direction: column; gap: 2px; line-height: 1.15; min-width: 0; }
+.hcm-logo__name { font-weight: 700; white-space: nowrap; }
+.hcm-logo__tagline { font-size: 0.7rem; opacity: 0.8; white-space: nowrap; }

@@ -73,7 +73,7 @@
   transition: background-color 0.2s, color 0.2s, border-color 0.2s;
 }
 
-.btn--solid {
+.login-page .btn--solid { /* .login-page prefix beats `.login-page a { color: inherit }` */
   background: var(--green-900);
   border-color: var(--green-900);
   color: var(--white);
@@ -123,35 +123,19 @@
 /* ------------------------------------------------------------------ */
 /*  Logo                                                               */
 /* ------------------------------------------------------------------ */
-.logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+/* Shared <Logo> (components/Logo.jsx); only colours and fonts are set here. */
+.hcm-logo.logo {
   color: var(--green-900);
 }
 
-.logo__icon {
-  width: 38px;
-  height: 38px;
-  stroke-width: 1.6;
-  flex-shrink: 0;
-}
-
-.logo__text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-
-.logo__name {
+.logo .hcm-logo__name {
   font-family: var(--font-heading);
   font-size: 1.35rem;
-  font-weight: 700;
 }
 
-.logo__tagline {
-  font-size: 0.7rem;
+.logo .hcm-logo__tagline {
   color: var(--ink-soft);
+  opacity: 1;
 }
 
 /* ------------------------------------------------------------------ */
@@ -249,7 +233,6 @@
   padding: 16px 0 8px;
 }
 
-.navbar__search,
 .navbar__toggle {
   display: grid;
   place-items: center;
@@ -263,7 +246,6 @@
   cursor: pointer;
 }
 
-.navbar__search:hover,
 .navbar__toggle:hover {
   background: var(--green-100);
 }
@@ -465,25 +447,15 @@
   background: var(--mint-100);
 }
 
-.login-hero__arc {
-  position: absolute;
-  bottom: -35%;
-  left: 50%;
-  width: 90%;
-  aspect-ratio: 1;
-  transform: translateX(-50%);
-  border: 26px solid var(--green-700);
-  border-radius: 50%;
-  opacity: 0.85;
-}
-
 .login-hero__img {
   position: relative;
   z-index: 1;
   display: block;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  width: min(70%, 400px);
+  height: auto;
+  margin: 40px 0 8%;
+  border-radius: 16px;
+  object-fit: cover;
 }
 
 .login-hero__placeholder {
@@ -514,6 +486,7 @@
 /*  Footer                                                             */
 /* ------------------------------------------------------------------ */
 .footer {
+  scroll-margin-top: var(--nav-height); /* Contact/About links land below the sticky navbar */
   background: var(--cream);
   border-top: 1px solid var(--line);
 }

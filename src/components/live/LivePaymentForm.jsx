@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import supabaseClient from '../../../API/supabase'
 import { useAuth } from '../../../context/authProvider'
-import { PAY_METHODS } from '../../lib/paymentMethods'
+import { PAY_METHODS } from '../../config/paymentDetails'
 import { rpc, fmtNpr, fmtTime, fmtShortDate } from '../../lib/live'
 import { CloseIcon } from './icons'
 

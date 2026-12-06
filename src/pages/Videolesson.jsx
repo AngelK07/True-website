@@ -62,7 +62,7 @@ export default function VideoLesson() {
           supabaseClient.from('video_progress')
             .select('part_id,position_seconds,duration_seconds,is_done,updated_at')
             .eq('user_id', userId),
-          supabaseClient.from('profiles').select('access_expires_at,role').eq('id', userId).maybeSingle(),
+          supabaseClient.from('profiles').select('plan_expires_at,role').eq('id', userId).maybeSingle(),
         ])
         : [{ data: [] }, { data: null }];
       if (!alive) return;
@@ -80,7 +80,7 @@ export default function VideoLesson() {
 
   const parts = useMemo(() => (session ? sortParts(session.video_parts) : []), [session]);
   const part = parts[partIndex];
-  const viewer = { user, accessExpiresAt: profile?.access_expires_at, isAdmin: profile?.role === 'admin' };
+  const viewer = { user, planExpiresAt: profile?.plan_expires_at, isAdmin: profile?.role === 'admin' };
   const access = session ? hasAccess(session, viewer) : false;
   const allowed = access && parts.length > 0;
   const stats = useMemo(() => (session ? sessionStats(session, progress) : null), [session, progress]);

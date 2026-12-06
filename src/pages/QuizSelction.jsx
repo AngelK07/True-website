@@ -21,7 +21,6 @@ const ClockIcon = () => <Svg size={16}><circle cx="12" cy="12" r="9" /><path d="
 const MinusIcon = () => <Svg size={16}><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></Svg>
 const InfoIcon = () => <Svg size={16}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Svg>
 const ArrowIcon = () => <Svg size={16}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>
-const BellIcon = () => <Svg><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21a2 2 0 0 0 4 0" /></Svg>
 const LogoutIcon = () => <Svg><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></Svg>
 
 /* ---------- past papers grouped by program ---------- */
@@ -219,7 +218,6 @@ export default function QuizSelection() {
               : 'Sharpen your concepts with targeted practice or take a CEE mock test.'}</p>
           </div>
           <div className="qs-head-actions">
-            <button type="button" className="qs-icon-btn" aria-label="Notifications"><BellIcon /></button>
             <button type="button" className="qs-icon-btn" aria-label="Log out" onClick={onLogout}><LogoutIcon /></button>
             <span className="qs-avatar" aria-hidden="true">{initial}</span>
           </div>

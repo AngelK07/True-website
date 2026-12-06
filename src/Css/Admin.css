@@ -13,9 +13,12 @@
 .adm-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .adm-top h1 { font-size: 1.6rem; margin: 0; }
 .adm-link { color: var(--g-d); display: inline-flex; align-items: center; gap: 6px; }
-.adm-tabs { display: flex; gap: 8px; margin: 12px 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.adm .adm-tabs button { min-height: 40px; padding: 6px 22px; }
+.adm-tabs { display: flex; gap: 8px; margin: 12px 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+  overflow-x: auto; }
+.adm .adm-tabs button { min-height: 40px; padding: 6px 14px; flex-shrink: 0; }
 .adm .adm-tabs button.on { background: var(--g); color: #fff; }
+.adm-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--red); color: #fff;
+  font-size: .75rem; font-weight: 700; line-height: 20px; text-align: center; }
 
 /* Cards, text */
 .adm-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
@@ -126,6 +129,7 @@
 /* Desktop (>=768px): real table */
 @media (min-width: 768px) {
   .adm { padding: 24px; }
+  .adm .adm-tabs button { padding: 6px 22px; }
   .adm-sync { grid-template-columns: 1fr auto; align-items: center; }
   .adm-sync-main { grid-column: 1; }
   .adm-sync-btn { width: auto; }

@@ -61,7 +61,7 @@ export default function VideoBrowser() {
             .eq('user_id', userId)
           : Promise.resolve({ data: [] }),
         userId
-          ? supabaseClient.from('profiles').select('access_expires_at,role').eq('id', userId).maybeSingle()
+          ? supabaseClient.from('profiles').select('plan_expires_at,role').eq('id', userId).maybeSingle()
           : Promise.resolve({ data: null }),
       ]);
       if (!alive) return;
@@ -75,7 +75,7 @@ export default function VideoBrowser() {
   }, [authReady, userId]);
 
   const viewer = useMemo(
-    () => ({ user, accessExpiresAt: profile?.access_expires_at, isAdmin: profile?.role === 'admin' }),
+    () => ({ user, planExpiresAt: profile?.plan_expires_at, isAdmin: profile?.role === 'admin' }),
     [user, profile]
   );
   const progress = useMemo(

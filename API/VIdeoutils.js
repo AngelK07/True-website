@@ -59,8 +59,8 @@ export function parseTimestamp(text) {
 /**
  * Mirrors the RLS on video_parts:
  *   public -> everyone, login -> any signed-in user,
- *   paid   -> admin or profiles.access_expires_at in the future.
- * viewer = { user, accessExpiresAt, isAdmin }
+ *   paid   -> admin or profiles.plan_expires_at in the future (has_paid_access()).
+ * viewer = { user, planExpiresAt, isAdmin }
  */
 export function hasAccess(session, viewer = {}) {
   const level = session?.access_level || 'paid';
@@ -68,7 +68,7 @@ export function hasAccess(session, viewer = {}) {
   if (!viewer.user) return false;
   if (level === 'login') return true;
   if (viewer.isAdmin) return true;
-  return !!viewer.accessExpiresAt && new Date(viewer.accessExpiresAt) > new Date();
+  return !!viewer.planExpiresAt && new Date(viewer.planExpiresAt) > new Date();
 }
 
 // Where the unlock button should send a viewer who lacks access.

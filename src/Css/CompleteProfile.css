@@ -1,0 +1,9 @@
+/* /complete-profile: reuses Login.css (tokens, card, fields); only the extras live here. */
+.login-main.cp-main { grid-template-columns: 1fr; }
+.cp-lead { margin: -12px 0 22px; color: var(--ink-soft); }
+.cp-note { margin: 0; font-size: .82rem; color: var(--ink-soft); }
+.cp-logout {
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font: 600 .92rem var(--font-body); color: var(--green-700);
+  text-decoration: underline; text-underline-offset: 3px;
+}
