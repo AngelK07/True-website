@@ -6,27 +6,14 @@ import AppSidebar from '../../components/AppSidebar'
 import {
   SUBJECTS, ALL_SUBJECTS, MIN_SAVE_SECONDS,
   computeResult, durationFor, mockVariant, subjectSplit, fetchWeighted, fetchMixed,
-  normalizeQuestion, randomOrder, questionImageUrl, fmtClock,
+  normalizeQuestion, randomOrder, fmtClock,
   loadSession, saveSession, clearSession, newId, sessionTitle,
 } from '../lib/exam'
-import '../Css/Quiz.css'
+import {
+  ExamWorkspace, Modal, Screen, ClockIcon, BackIcon, WarnIcon, CloseIcon,
+} from '../components/exam/ExamUI'
 
-const LETTERS = ['A', 'B', 'C', 'D']
 const WARN_SECONDS = 600 // "Last 10 min!"
-
-/* ---------- icons ---------- */
-
-const Svg = ({ children, size = 18, fill = 'none' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor"
-    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
-)
-const ClockIcon = () => <Svg size={20}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Svg>
-const BackIcon = () => <Svg><path d="M19 12H5M11 6l-6 6 6 6" /></Svg>
-const NextIcon = () => <Svg size={16}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>
-const WarnIcon = () => <Svg size={14}><path d="M12 3l10 18H2z" /><path d="M12 10v4M12 17h.01" /></Svg>
-const CloseIcon = () => <Svg><path d="M6 6l12 12M18 6L6 18" /></Svg>
-const ChevronIcon = () => <Svg size={16}><path d="M6 9l6 6 6-6" /></Svg>
-const BookmarkIcon = ({ filled }) => <Svg size={16} fill={filled ? 'currentColor' : 'none'}><path d="M6 3h12v18l-6-4-6 4z" /></Svg>
 
 /* ---------- data ---------- */
 
@@ -111,49 +98,6 @@ async function saveAttempt(meta, result, timeTaken) {
   if (aErr) throw new Error(aErr.message)
 }
 
-/* ---------- small pieces ---------- */
-
-function QuestionImage({ id }) {
-  const [ok, setOk] = useState(true)
-  if (!ok) return null
-  return (
-    <div className="qz-img-wrap">
-      <img src={questionImageUrl(id)} alt="Question figure" className="qz-img" onError={() => setOk(false)} />
-    </div>
-  )
-}
-
-function Modal({ title, children, onClose, labelledBy = 'qz-modal-title' }) {
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-  return (
-    <div className="qz-overlay" onClick={onClose}>
-      <div className="qz-modal" role="dialog" aria-modal="true" aria-labelledby={labelledBy} onClick={e => e.stopPropagation()}>
-        {onClose && (
-          <button type="button" className="qz-modal-x" aria-label="Close" onClick={onClose}><CloseIcon /></button>
-        )}
-        <h2 id={labelledBy}>{title}</h2>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-function Screen({ title, children, spinner }) {
-  return (
-    <div className="qz-screen">
-      <div className="qz-screen-card">
-        {spinner && <div className="qz-spinner" aria-hidden="true" />}
-        {title && <h2>{title}</h2>}
-        {children}
-      </div>
-    </div>
-  )
-}
-
 /* ---------- page ---------- */
 
 export default function QuizLogic() {
@@ -181,7 +125,7 @@ export default function QuizLogic() {
   const [visited, setVisited] = useState({})
   const [current, setCurrent] = useState(0)
   const [now, setNow] = useState(() => Date.now())
-  const [modal, setModal] = useState(null) // 'submit' | 'exit' | 'palette'
+  const [modal, setModal] = useState(null) // 'submit' | 'exit'
   const [exitTo, setExitTo] = useState('/QuizSelection')
   const [autoSubmitted, setAutoSubmitted] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -189,7 +133,6 @@ export default function QuizLogic() {
 
   const submitRef = useRef(null) // in-flight submit promise: blocks double submit
   const retryRef = useRef(null)
-  const stripRef = useRef(null)
 
   /* ----- start / resume ----- */
 
@@ -303,12 +246,6 @@ export default function QuizLogic() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, meta, timeLeft])
 
-  // Keep the current chip visible in the mobile strip
-  useEffect(() => {
-    const el = stripRef.current?.querySelector('.qz-chip.current')
-    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
-  }, [current, phase])
-
   /* ----- submit ----- */
 
   function submit(auto) {
@@ -372,8 +309,9 @@ export default function QuizLogic() {
 
   const q = questions[current]
 
-  const choose = (opt) => {
+  const choose = (i) => {
     if (phase !== 'running') return
+    const opt = q.options[i]
     setAnswers(prev => {
       const next = { ...prev }
       if (next[q.mcq_id] === opt) delete next[q.mcq_id] // tap again to clear
@@ -399,10 +337,6 @@ export default function QuizLogic() {
     setCurrent(i)
     setVisited(v => (v[id] ? v : { ...v, [id]: true }))
   }
-  const goTo = (i) => { moveTo(i); setModal(m => (m === 'palette' ? null : m)) }
-  const prev = () => moveTo(Math.max(0, current - 1))
-  const next = () => moveTo(Math.min(questions.length - 1, current + 1))
-
   const askExit = (path = '/QuizSelection') => { setExitTo(path); setModal('exit') }
 
   /* ----- non-running screens ----- */
@@ -465,166 +399,50 @@ export default function QuizLogic() {
   }
   if (!q || !meta) return null
 
-  /* ----- derived ----- */
-
-  const rank = (s) => (SUBJECTS.includes(s) ? SUBJECTS.indexOf(s) : SUBJECTS.length)
-  const subjects = [...new Set(questions.map(x => x.Subject))].sort((a, b) => rank(a) - rank(b))
-  const subjectStats = subjects.map(s => {
-    const list = questions.filter(x => x.Subject === s)
-    return { subject: s, total: list.length, answered: list.filter(x => answers[x.mcq_id] != null).length }
-  })
-  const currentSubject = q.Subject
-  const paletteIdx = questions.map((x, i) => (x.Subject === currentSubject ? i : -1)).filter(i => i >= 0)
-
   const answeredCount = questions.filter(x => answers[x.mcq_id] != null).length
   const markedCount = questions.filter(x => marked[x.mcq_id]).length
   const unanswered = questions.length - answeredCount
-
-  const switchSubject = (s) => {
-    const idx = questions.findIndex(x => x.Subject === s && answers[x.mcq_id] == null)
-    goTo(idx >= 0 ? idx : questions.findIndex(x => x.Subject === s))
-  }
-
-  const chipClass = (i) => {
-    const id = questions[i].mcq_id
-    const st = marked[id] ? 'marked' : answers[id] != null ? 'answered' : visited[id] ? 'unanswered' : 'not-visited'
-    return `qz-chip ${st} ${i === current ? 'current' : ''}`
-  }
-
-  const selected = answers[q.mcq_id]
-  const isMarked = !!marked[q.mcq_id]
   const lowTime = timeLeft <= WARN_SECONDS
-  const statLabel = (s) => `${s.subject} ${s.answered}/${s.total}`
 
-  const legend = (
-    <ul className="qz-legend">
-      <li><span className="qz-dot answered" />Answered</li>
-      <li><span className="qz-dot unanswered" />Not Answered</li>
-      <li><span className="qz-dot marked" />Marked</li>
-      <li><span className="qz-dot not-visited" />Not Visited</li>
-    </ul>
-  )
-  const grid = (
-    <div className="qz-grid" aria-label={`${currentSubject} questions`}>
-      {paletteIdx.map(i => (
-        <button key={i} type="button" className={chipClass(i)} onClick={() => goTo(i)}
-          aria-label={`Question ${i + 1}`} aria-current={i === current ? 'true' : undefined}>
-          {i + 1}
+  const top = (
+    <>
+      <header className="qz-top">
+        <button type="button" className="qz-exit" onClick={() => askExit()}>
+          <BackIcon /><span>Exit Test</span>
         </button>
-      ))}
-    </div>
+        <div className="qz-time">
+          <span className={`qz-timer ${timeLeft <= 60 ? 'urgent' : ''}`} role="timer" aria-label="Time left">
+            <ClockIcon /> {fmtClock(timeLeft)}
+          </span>
+          {lowTime && <span className="qz-warn"><WarnIcon /> Last 10 min!</span>}
+        </div>
+        <span className="qz-qcount">Question {current + 1} of {questions.length}</span>
+      </header>
+
+      <p className="qz-title">{sessionTitle(meta.config)}</p>
+
+      {shortfall.length > 0 && (
+        <div className="qz-shortfall" role="status">
+          <span>
+            Not enough questions in the bank:{' '}
+            {shortfall.map(x => `${x.subject} ${x.got}/${x.need}`).join(' · ')}
+          </span>
+          <button type="button" aria-label="Dismiss" onClick={() => setShortfall([])}><CloseIcon /></button>
+        </div>
+      )}
+    </>
   )
 
   return (
     <div className="qz-shell">
       <AppSidebar active="mcq" hideMobileBar onNavigate={askExit} />
 
-      <div className="qz-page">
-        {/* ---------- top bar ---------- */}
-        <header className="qz-top">
-          <button type="button" className="qz-exit" onClick={() => askExit()}>
-            <BackIcon /><span>Exit Test</span>
-          </button>
-          <div className="qz-time">
-            <span className={`qz-timer ${timeLeft <= 60 ? 'urgent' : ''}`} role="timer" aria-label="Time left">
-              <ClockIcon /> {fmtClock(timeLeft)}
-            </span>
-            {lowTime && <span className="qz-warn"><WarnIcon /> Last 10 min!</span>}
-          </div>
-          <span className="qz-qcount">Question {current + 1} of {questions.length}</span>
-        </header>
-
-        <p className="qz-title">{sessionTitle(meta.config)}</p>
-
-        {shortfall.length > 0 && (
-          <div className="qz-shortfall" role="status">
-            <span>
-              Not enough questions in the bank:{' '}
-              {shortfall.map(x => `${x.subject} ${x.got}/${x.need}`).join(' · ')}
-            </span>
-            <button type="button" aria-label="Dismiss" onClick={() => setShortfall([])}><CloseIcon /></button>
-          </div>
-        )}
-
-        <div className="qz-layout">
-          <section className="qz-main">
-            {/* subject tabs (desktop) */}
-            <div className="qz-tabs" role="tablist" aria-label="Subjects">
-              {subjectStats.map(s => (
-                <button key={s.subject} type="button" role="tab" aria-selected={s.subject === currentSubject}
-                  className={`qz-tab ${s.subject === currentSubject ? 'active' : ''}`} onClick={() => switchSubject(s.subject)}>
-                  <strong>{s.subject}</strong> <span>{s.answered}/{s.total}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* subject picker (mobile) */}
-            <div className="qz-subject-select">
-              <select value={currentSubject} onChange={e => switchSubject(e.target.value)} aria-label="Subject">
-                {subjectStats.map(s => <option key={s.subject} value={s.subject}>{statLabel(s)}</option>)}
-              </select>
-              <ChevronIcon />
-            </div>
-
-            <article className="qz-card">
-              <div className="qz-qhead">
-                <span className="qz-qnum">{current + 1}.</span>
-                <div className="qz-qtext">{q.Questions}</div>
-              </div>
-              <QuestionImage key={q.mcq_id} id={q.mcq_id} />
-
-              <div className="qz-options" role="radiogroup" aria-label="Options">
-                {q.options.map((opt, i) => (
-                  <button key={i} type="button" role="radio" aria-checked={selected === opt}
-                    className={`qz-opt ${selected === opt ? 'selected' : ''}`} onClick={() => choose(opt)}>
-                    <span className="qz-opt-label">{LETTERS[i]}</span>
-                    <span className="qz-opt-text">{opt}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="qz-card-foot">
-                <button type="button" className={`qz-mark ${isMarked ? 'on' : ''}`} onClick={toggleMark} aria-pressed={isMarked}>
-                  <BookmarkIcon filled={isMarked} /> {isMarked ? 'Marked for Review' : 'Mark for Review'}
-                </button>
-                {selected != null && (
-                  <button type="button" className="qz-clear" onClick={clearAnswer}>Clear response</button>
-                )}
-              </div>
-            </article>
-          </section>
-
-          {/* desktop palette */}
-          <aside className="qz-palette" aria-label="Question palette">
-            <h2>Question Palette</h2>
-            {legend}
-            <p className="qz-palette-sub">{currentSubject} · {paletteIdx.length} questions</p>
-            {grid}
-          </aside>
-        </div>
-
-        {/* desktop nav */}
-        <div className="qz-nav">
-          <button type="button" className="qz-btn ghost" onClick={prev} disabled={current === 0}><BackIcon /> Previous</button>
-          <button type="button" className="qz-btn" onClick={next} disabled={current === questions.length - 1}>Next <NextIcon /></button>
-          <button type="button" className="qz-btn" onClick={() => setModal('submit')}>Submit Test <NextIcon /></button>
-        </div>
-
-        {/* mobile dock */}
-        <div className="qz-dock">
-          <div className="qz-strip" ref={stripRef} aria-label={`${currentSubject} questions`}>
-            {paletteIdx.map(i => (
-              <button key={i} type="button" className={chipClass(i)} onClick={() => goTo(i)}>{i + 1}</button>
-            ))}
-          </div>
-          <div className="qz-dock-row">
-            <button type="button" className="qz-btn ghost" onClick={prev} disabled={current === 0} aria-label="Previous"><BackIcon /></button>
-            <button type="button" className="qz-btn ghost grow" onClick={() => setModal('palette')}>View Palette <ChevronIcon /></button>
-            <button type="button" className="qz-btn" onClick={next} disabled={current === questions.length - 1} aria-label="Next"><NextIcon /></button>
-          </div>
-          <button type="button" className="qz-btn block" onClick={() => setModal('submit')}>Submit Test</button>
-        </div>
-      </div>
+      <ExamWorkspace
+        questions={questions} current={current} answers={answers} marked={marked} visited={visited}
+        selectedIndex={q.options.indexOf(answers[q.mcq_id])}
+        onMove={moveTo} onChoose={choose} onClear={clearAnswer} onToggleMark={toggleMark}
+        onSubmit={() => setModal('submit')} top={top}
+      />
 
       {/* ---------- modals ---------- */}
 
@@ -652,26 +470,6 @@ export default function QuizLogic() {
         </Modal>
       )}
 
-      {modal === 'palette' && (
-        <div className="qz-sheet-wrap" onClick={() => setModal(null)}>
-          <div className="qz-sheet" role="dialog" aria-modal="true" aria-label="Question palette" onClick={e => e.stopPropagation()}>
-            <div className="qz-sheet-head">
-              <h2>Question Palette</h2>
-              <button type="button" className="qz-modal-x static" aria-label="Close" onClick={() => setModal(null)}><CloseIcon /></button>
-            </div>
-            <div className="qz-sheet-tabs">
-              {subjectStats.map(s => (
-                <button key={s.subject} type="button" className={s.subject === currentSubject ? 'active' : ''}
-                  onClick={() => moveTo(questions.findIndex(x => x.Subject === s.subject))}>
-                  {statLabel(s)}
-                </button>
-              ))}
-            </div>
-            {legend}
-            {grid}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

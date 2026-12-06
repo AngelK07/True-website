@@ -29,6 +29,11 @@ import {
 import "../Css/Home.css";
 import logo from "../assets/testlogo.png";
 import mountain from "../assets/mountain.png";
+import topperImage1 from "../assets/topperimage1.png";
+import topperImage2 from "../assets/topperimage2.png";
+import topperImage3 from "../assets/topperimage3.png";
+import topperImage4 from "../assets/topperimage4.png";
+import topperImage5 from "../assets/topperimage5.png";
 
 /* ================================================================== */
 /*  EDIT ME: images                                                    */
@@ -116,24 +121,43 @@ const STEPS = [
   { n: "03", title: "Start Learning", text: "Explore resources, practice MCQs, and prepare with confidence." },
 ];
 
-const TESTIMONIALS = [
+// Toppers shown in the "What Our Students Say" section, in display order.
+// testimonial: "" = card shows only photo, name and ranks (no quote).
+const TOPPERS = [
   {
-    name: "Aayush Shrestha",
-    rank: "CEE 2081 Rank: 42",
-    quote: "HighCareMentor's notes and MCQs were a game changer for my CEE preparation!",
-    image: { src: "", w: 120, h: 120, label: "Student 1" },
+    image: topperImage1,
+    name: "Umang Joshi",
+    ranks: ["MBBS Rank 49", "BDS Rank 18"],
+    // TODO: paste testimonial here when received
+    testimonial: "",
   },
   {
-    name: "Pratiksha Poudel",
-    rank: "CEE 2081 Rank: 67",
-    quote: "The platform is so easy to use, and the mock tests really helped me improve!",
-    image: { src: "", w: 120, h: 120, label: "Student 2" },
+    image: topperImage2,
+    name: "Utsav Joshi",
+    ranks: ["MBBS Rank 345", "BDS Rank 49"],
+    testimonial:
+      "Thank you so much, HCM, for guiding me through my entrance preparation journey. Your constant support, patience, and belief in me kept me motivated even on the toughest days, and I was able to secure rank 345 in MBBS and rank 49 in BDS. I couldn't have navigated this stressful phase without your support and encouragement. And a special thanks to Omraj dai 🫶 for everyday guidance!",
   },
   {
-    name: "Niraj Adhikari",
-    rank: "CEE 2081 Rank: 85",
-    quote: "Excellent mentorship and well-curated resources. Highly recommended!",
-    image: { src: "", w: 120, h: 120, label: "Student 3" },
+    image: topperImage3,
+    name: "Swagat Shrestha",
+    ranks: ["MBBS Rank 286"],
+    // TODO: paste testimonial here when received
+    testimonial: "",
+  },
+  {
+    image: topperImage4,
+    name: "Dhananjay Bishwas",
+    ranks: ["MBBS Rank 238"],
+    // TODO: paste testimonial here when received
+    testimonial: "",
+  },
+  {
+    image: topperImage5,
+    name: "Bhumika Subedi",
+    ranks: ["B. Optometry Rank 52"],
+    // TODO: paste testimonial here when received
+    testimonial: "",
   },
 ];
 
@@ -404,9 +428,9 @@ export default function Home() {
 
       <main>
         {/* ---------------- Hero ---------------- */}
-        <section className="hm-hero">
+        <section className="hm-section hm-hero">
           <div className="hm-container hm-hero__grid">
-            <div className="hm-hero__text">
+            <div className="hm-stack hm-hero__text">
               <span className="hm-badge">CEE Preparation Platform ◆</span>
               <h1 className="hm-hero__title">
                 Prepare Smarter.
@@ -447,7 +471,7 @@ export default function Home() {
         </section>
 
         {/* ---------------- Feature strip ---------------- */}
-        <section className="hm-container">
+        <section className="hm-section hm-container">
           <ul className="hm-strip">
             {STRIP.map(({ Icon, line1, line2 }) => (
               <li key={line2} className="hm-strip__item">
@@ -463,8 +487,8 @@ export default function Home() {
         </section>
 
         {/* ---------------- About + Why choose us ---------------- */}
-        <section className="hm-container hm-about">
-          <div className="hm-about__text">
+        <section className="hm-section hm-container hm-about">
+          <div className="hm-stack hm-about__text">
             <p className="hm-eyebrow">About HighCareMentor</p>
             <h2 className="hm-h2 hm-about__title">Your CEE Preparation, Organised in One Place</h2>
             <p className="hm-about__body">
@@ -500,9 +524,9 @@ export default function Home() {
         </section>
 
         {/* ---------------- See it in action ---------------- */}
-        <section className="hm-container">
+        <section className="hm-section hm-container">
           <div className="hm-action">
-            <div className="hm-action__text">
+            <div className="hm-stack hm-action__text">
               <p className="hm-eyebrow hm-eyebrow--light">See It in Action</p>
               <h2 className="hm-h2 hm-action__title">Explore the HighCareMentor Learning Experience</h2>
               <p className="hm-action__sub">
@@ -547,7 +571,7 @@ export default function Home() {
         </section>
 
         {/* ---------------- Steps ---------------- */}
-        <section className="hm-container hm-steps">
+        <section className="hm-section hm-container hm-steps">
           <h2 className="hm-h3 hm-steps__heading">Start Your Preparation in Three Simple Steps</h2>
           <div className="hm-steps__row">
             <ol className="hm-steps__list">
@@ -571,20 +595,26 @@ export default function Home() {
         </section>
 
         {/* ---------------- Testimonials ---------------- */}
-        <section className="hm-container hm-testi">
+        <section className="hm-section hm-container hm-testi">
           <ImageSlot image={IMAGES.leafLeft} alt="" className="hm-testi__leaf hm-testi__leaf--left" />
           <ImageSlot image={IMAGES.leafRight} alt="" className="hm-testi__leaf hm-testi__leaf--right" />
 
           <h2 className="hm-h3 hm-testi__heading">What Our Students Say</h2>
           <div className="hm-testi__grid">
-            {TESTIMONIALS.map((t) => (
+            {TOPPERS.map((t) => (
               <figure key={t.name} className="hm-testi__card">
-                <ImageSlot image={t.image} alt={t.name} className="hm-testi__avatar hm-slot--small" />
+                <ImageSlot
+                  image={{ src: t.image }}
+                  alt={`${t.name} – HighCareMentor topper`}
+                  className="hm-testi__avatar hm-slot--small"
+                />
                 <div>
-                  <blockquote className="hm-testi__quote">“{t.quote}”</blockquote>
+                  {t.testimonial && <blockquote className="hm-testi__quote">“{t.testimonial}”</blockquote>}
                   <figcaption className="hm-testi__who">
                     <strong>– {t.name}</strong>
-                    <span>{t.rank}</span>
+                    {t.ranks.map((rank) => (
+                      <span key={rank}>{rank}</span>
+                    ))}
                   </figcaption>
                 </div>
               </figure>
@@ -600,7 +630,7 @@ export default function Home() {
         </section>
 
         {/* ---------------- CTA banner ---------------- */}
-        <section className="hm-container">
+        <section className="hm-section hm-container">
           <div className="hm-cta">
              <img src={mountain} alt="Mountain landscape" className="hm-cta__img" />
             <div className="hm-cta__text">

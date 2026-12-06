@@ -13,6 +13,11 @@ import Videos from './pages/VideoBrowser'
 import VideoLesson from './pages/Videolesson'
 import AdminRoute from '../components/AdminRoute'
 import Admin from './pages/Admin'
+import LiveTest from './pages/LiveTest'
+import LiveResults from './pages/LiveResults'
+import AdminLiveTests from './pages/AdminLiveTests'
+import NotesBrowser from './pages/NotesBrowser'
+import NoteViewer from './pages/NoteViewer'
 function App() {
   return (
     <AuthProvider>
@@ -36,6 +41,11 @@ function App() {
               <Result/>
               </ProtectedRoute>
           }/>
+          <Route path="/result/:attemptId" element={
+            <ProtectedRoute>
+              <Result/>
+              </ProtectedRoute>
+          }/>
           <Route path="/payment" element={
               <Payment/>
           }/>
@@ -47,7 +57,12 @@ function App() {
           {/* Public: RLS limits logged-out viewers to access_level = 'public' sessions. */}
           <Route path="/videos" element={<Videos/>} />
           <Route path="/videos/:id" element={<VideoLesson/>} />
+          <Route path="/notes" element={<ProtectedRoute><NotesBrowser /></ProtectedRoute>} />
+          <Route path="/notes/:fileId" element={<ProtectedRoute><NoteViewer /></ProtectedRoute>} />
+          <Route path="/live-test/:id" element={<ProtectedRoute><LiveTest /></ProtectedRoute>} />
+          <Route path="/live-test/:id/results" element={<ProtectedRoute><LiveResults /></ProtectedRoute>} />
           <Route path="/admin" element={<AdminRoute><Admin/></AdminRoute>} /> 
+          <Route path="/admin/live-tests" element={<AdminRoute><AdminLiveTests /></AdminRoute>} />
         </Routes>
         
       </BrowserRouter>

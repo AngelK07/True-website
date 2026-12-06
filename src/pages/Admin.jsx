@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiArrowLeft } from 'react-icons/fi'
 import AdminNotes from './AdminNotes'
+import AdminVideos from './AdminVideos'
 import '../Css/Admin.css'
 
 const TABS = [
@@ -15,7 +16,10 @@ export default function Admin() {
     <div className="adm">
       <header className="adm-top">
         <h1>Admin</h1>
-        <Link to="/Home" className="adm-link"><FiArrowLeft aria-hidden="true" /> Back to site</Link>
+        <span className="adm-head">
+          <Link to="/admin/live-tests" className="adm-link">Live tests</Link>
+          <Link to="/Home" className="adm-link"><FiArrowLeft aria-hidden="true" /> Back to site</Link>
+        </span>
       </header>
       <nav className="adm-tabs">
         {TABS.map(t => (
@@ -26,7 +30,7 @@ export default function Admin() {
       </nav>
       <main>
         {tab === 'notes' && <AdminNotes />}
-        {tab === 'videos' && <p className="adm-empty">Videos tab comes next.</p>}
+        {tab === 'videos' && <AdminVideos />}
       </main>
     </div>
   )

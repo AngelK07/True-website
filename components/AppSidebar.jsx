@@ -10,6 +10,7 @@ const ICONS = {
   notes: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>,
   chart: <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />,
   history: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></>,
+  live: <><circle cx="12" cy="12" r="2.5" /><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2" /></>,
   crown: <path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
@@ -26,6 +27,7 @@ export const Icon = ({ name, size = 20 }) => (
 const NAV = [
   { key: 'home', label: 'Home', icon: 'home', path: '/Home' },
   { key: 'mcq', label: 'MCQ Practice', icon: 'grid', path: '/QuizSelection' },
+  { key: 'live', label: 'Live Test', icon: 'live', path: '/QuizSelection?tab=live' },
   { key: 'videos', label: 'Videos', icon: 'play', path: '/Videos' },
   { key: 'notes', label: 'Notes', icon: 'notes', path: '/notes' },
   { key: 'results', label: 'Results', icon: 'chart', path: '/history' },

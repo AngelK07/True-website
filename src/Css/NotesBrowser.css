@@ -1,0 +1,261 @@
+/* Notes library. Same tokens as the MCQ / Videos redesign (QuizSelection.css, VideoBrowser.css).
+   The viewer (NoteViewer.css) reuses .nb-shell and the shared pieces below. */
+
+.nb-shell {
+  --bg: #f5f2ea;
+  --card: #fffdf8;
+  --line: #e7e1d3;
+  --line-2: #d9d2c2;
+  --ink: #1c2a21;
+  --muted: #6b7068;
+  --g900: #143d26;
+  --g700: #1f7a45;
+  --g100: #e7efe8;
+  --g50: #f1f6f1;
+  --g-line: #cfe1d3;
+  --gold: #e9a825;
+  --pdf: #c9413b;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(40, 32, 10, 0.04);
+
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.nb-shell *, .nb-shell *::before, .nb-shell *::after { box-sizing: border-box; }
+.nb-shell button { font-family: inherit; cursor: pointer; }
+.nb-shell :is(a, button, input):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.nb-shell label:has(input:focus-visible) .nb-box { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.nb-main {
+  width: 100%;
+  min-width: 0;
+  max-width: 1120px;
+  padding: 26px 32px 48px;
+}
+
+/* ---------- header ---------- */
+
+.nb-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  margin-bottom: 14px;
+}
+.nb-head h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: var(--g900); }
+.nb-head p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+
+.nb-search {
+  display: flex; align-items: center; gap: 8px;
+  width: min(340px, 100%);
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+}
+.nb-search:focus-within { border-color: var(--g700); }
+.nb-search input {
+  flex: 1; min-width: 0;
+  border: 0; outline: 0; background: transparent;
+  font: inherit; font-size: 14px; color: var(--ink);
+}
+.nb-search input:focus-visible { outline: none; }
+
+/* ---------- tabs + chips ---------- */
+
+.nb-tabs {
+  display: flex; gap: 4px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.nb-tabs button {
+  padding: 10px 16px;
+  margin-bottom: -1px;
+  border: 0; border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14.5px; font-weight: 600;
+  white-space: nowrap;
+}
+.nb-tabs button:hover { color: var(--ink); }
+.nb-tabs button.active { color: var(--g700); border-bottom-color: var(--g700); }
+
+.nb-chips {
+  display: flex; gap: 8px;
+  margin-bottom: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nb-chips::-webkit-scrollbar { display: none; }
+.nb-chip {
+  flex: none;
+  padding: 7px 16px;
+  border: 1px solid var(--line-2); border-radius: 99px;
+  background: var(--card); color: var(--ink);
+  font-size: 13.5px; font-weight: 600;
+}
+.nb-chip:hover { border-color: var(--g700); }
+.nb-chip.active { background: var(--g700); border-color: var(--g700); color: #fff; }
+
+/* ---------- states ---------- */
+
+.nb-state { margin: 32px 0; color: var(--muted); font-size: 14px; text-align: center; }
+.nb-state p { margin: 0 0 10px; }
+.nb-state a { color: var(--g700); font-weight: 700; }
+.nb-elsewhere { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+
+.nb-toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 50;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--ink); color: #fff;
+  font-size: 13.5px; font-weight: 600;
+  box-shadow: 0 6px 18px rgba(20, 61, 38, 0.08);
+}
+
+/* ---------- chapter accordion ---------- */
+
+.nb-list { display: flex; flex-direction: column; gap: 10px; }
+
+.nb-chapter {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.nb-chapter.open { border-color: var(--g-line); }
+
+.nb-chapter-head {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.nb-chapter-head:hover { background: var(--g50); }
+.nb-chapter-head:disabled { cursor: default; }
+.nb-chapter.open .nb-chapter-head { background: var(--g100); }
+
+.nb-caret { display: grid; place-items: center; flex: none; color: var(--muted); font-size: 18px; }
+.nb-chapter-name {
+  flex: 1; min-width: 0;
+  font-size: 15px; font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nb-chapter-meta { flex: none; color: var(--muted); font-size: 13px; font-weight: 600; }
+
+.nb-progress { display: flex; align-items: center; gap: 12px; color: var(--ink); }
+.nb-bar {
+  display: block;
+  width: 160px; height: 6px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+.nb-bar i { display: block; height: 100%; border-radius: inherit; background: var(--g700); }
+
+/* ---------- file rows ---------- */
+
+.nb-files { margin: 0; padding: 4px 16px 8px 42px; list-style: none; }
+.nb-file {
+  display: flex; align-items: center; gap: 14px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+.nb-file:last-child { border-bottom: 0; }
+.nb-file-empty { padding: 12px 0; color: var(--muted); font-size: 13.5px; }
+
+.nb-file-link {
+  display: flex; align-items: center; gap: 12px;
+  flex: 1; min-width: 0;
+  padding: 10px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.nb-file-title {
+  min-width: 0;
+  font-size: 14.5px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nb-file-link:hover .nb-file-title { color: var(--g700); text-decoration: underline; }
+.nb-file.is-done .nb-file-title { color: var(--muted); font-weight: 500; }
+
+.nb-pdf { flex: none; color: var(--pdf); }
+.nb-done-dot {
+  display: grid; place-items: center; flex: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--g700); color: #fff;
+  font-size: 11px;
+}
+
+/* bookmark toggle */
+.nb-icon-btn {
+  display: grid; place-items: center; flex: none;
+  width: 34px; height: 34px;
+  border: 0; border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 17px;
+}
+.nb-icon-btn:hover { background: var(--g50); }
+.nb-icon-btn.on { color: var(--g700); }
+.nb-icon-btn.on svg { fill: currentColor; }
+
+/* "Mark done" checkbox; reads "✓ Done" once checked */
+.nb-done {
+  position: relative;
+  display: flex; align-items: center; gap: 8px; flex: none;
+  min-width: 112px;
+  padding: 6px 0;
+  color: var(--ink);
+  font-size: 13.5px; font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.nb-done input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.nb-box {
+  display: grid; place-items: center; flex: none;
+  width: 18px; height: 18px;
+  border: 1.5px solid var(--line-2); border-radius: 5px;
+  background: #fff;
+  color: transparent;
+  font-size: 12px;
+}
+.nb-done:hover .nb-box { border-color: var(--g700); }
+.nb-done.is-done { color: var(--g700); }
+.nb-done.is-done .nb-box { background: var(--g700); border-color: var(--g700); color: #fff; }
+
+/* ---------- mobile ---------- */
+
+@media (max-width: 900px) {
+  .nb-shell { grid-template-columns: minmax(0, 1fr); }
+  .nb-main { padding: 18px 16px 88px; }
+  .nb-head { flex-direction: column; gap: 12px; }
+  .nb-search { width: 100%; }
+  .nb-toast { bottom: 84px; }
+}
+
+@media (max-width: 600px) {
+  .nb-tabs button { flex: 1; padding: 10px 8px; }
+  .nb-chips { margin-left: -16px; margin-right: -16px; padding: 0 16px; }
+  .nb-chapter-head { padding: 10px 12px; gap: 8px; }
+  .nb-chapter-name { font-size: 14.5px; }
+  .nb-progress { gap: 8px; }
+  .nb-bar { width: 56px; }
+  .nb-files { padding: 2px 12px 6px 36px; }
+  .nb-file { gap: 6px; }
+  .nb-file-link { gap: 10px; }
+  .nb-file-title { font-size: 13.5px; }
+  /* Checkbox stays; the label text goes (except "Done", which is short). */
+  .nb-done { min-width: 0; padding: 8px; }
+  .nb-done:not(.is-done) .nb-done-text { display: none; }
+}

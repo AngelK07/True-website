@@ -1,6 +1,7 @@
 #my local test.jsx
 test.jsx
-DOCS
+DOCS/
+supabase/
 # environment variables
 .env
 # Logs

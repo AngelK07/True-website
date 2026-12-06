@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import "../Css/payment.css";
-import Bankqr from "../assets/Bankqr.jpg";
-import Esewaqr from "../assets/esewaqr.jpg";
+import { PAY_METHODS as METHODS } from "../lib/paymentMethods";
 import logo from "../assets/logo.png";
 
 function NavItem({ to, label, badge, disabled }) {
@@ -22,28 +21,6 @@ function NavItem({ to, label, badge, disabled }) {
   );
 }
 
-const METHODS = [
-  {
-    id: "esewa",
-    label: "eSewa",
-    qr: Esewaqr,
-    details: [
-      { label: "Name", value: "Anjal Kumal" },
-      { label: "Number", value: "9801998209" },
-    ],
-  },
-  {
-    id: "bank",
-    label: "Bank Transfer",
-    qr: Bankqr,
-    details: [
-      { label: "Bank", value: "Machhapuchhre Bank" },
-      { label: "Name", value: "Anjal Kumal" },
-      { label: "Account No.", value: "0170984799000017" },
-      { label: "Branch", value: "Pokhara" },
-    ],
-  },
-];
 
 const CONTACTS = [
   {

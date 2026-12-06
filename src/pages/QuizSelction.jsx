@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/authProvider'
 import supabaseClient from '../../API/supabase'
 import AppSidebar from '../../components/AppSidebar'
+import LiveTestPanel from '../components/live/LiveTestPanel'
 import {
   SUBJECTS, SYLLABUS, ALL_SUBJECTS, PRACTICE_COUNTS, MOCK_VARIANTS, NEGATIVE_MARKING,
   subjectSplit, durationFor, fmtDuration, loadSession, clearSession, newId, sessionTitle,
@@ -94,6 +95,11 @@ export default function QuizSelection() {
   const navigate = useNavigate()
   const location = useLocation()
   const { handleLogout, user } = useAuth()
+
+  // Mode tabs: Practice & Mock | Live Test. ?tab=live (sidebar "Live Test") opens Live.
+  const [params, setParams] = useSearchParams()
+  const mode = params.get('tab') === 'live' ? 'live' : 'practice'
+  const setMode = (m) => setParams(m === 'live' ? { tab: 'live' } : {}, { replace: true })
 
   // Restore the previous selection when coming back from Result ("Take another test")
   // ...or prefill from ?subject=&chapter= when there is no state (link from a video lesson)
@@ -202,13 +208,15 @@ export default function QuizSelection() {
 
   return (
     <div className="qs-shell">
-      <AppSidebar active="mcq" />
+      <AppSidebar active={mode === 'live' ? 'live' : 'mcq'} />
 
       <main className="qs-main">
         <header className="qs-head">
           <div>
-            <h1>MCQ Practice</h1>
-            <p>Sharpen your concepts with targeted practice or take a CEE mock test.</p>
+            <h1>{mode === 'live' ? 'Live Test' : 'MCQ Practice'}</h1>
+            <p>{mode === 'live'
+              ? 'One paper for everyone, at the same time. See where you rank.'
+              : 'Sharpen your concepts with targeted practice or take a CEE mock test.'}</p>
           </div>
           <div className="qs-head-actions">
             <button type="button" className="qs-icon-btn" aria-label="Notifications"><BellIcon /></button>
@@ -232,6 +240,18 @@ export default function QuizSelection() {
           </div>
         )}
 
+        <div className="qs-programs lt-modes" role="tablist" aria-label="Test mode">
+          <button type="button" role="tab" aria-selected={mode === 'practice'}
+            className={mode === 'practice' ? 'active' : ''} onClick={() => setMode('practice')}>
+            Practice &amp; Mock
+          </button>
+          <button type="button" role="tab" aria-selected={mode === 'live'}
+            className={mode === 'live' ? 'active' : ''} onClick={() => setMode('live')}>
+            <span className="lt-dot-live" aria-hidden="true" />Live Test
+          </button>
+        </div>
+
+        {mode === 'live' ? <LiveTestPanel /> : (<>
         <div className="qs-cards">
           {/* ---------- Practice ---------- */}
           <section className="qs-card" aria-labelledby="qs-practice-title">
@@ -375,6 +395,7 @@ export default function QuizSelection() {
           <InfoIcon />
           <span>Make sure you have a <strong>stable internet connection</strong>. The timer keeps running even if you leave the page.</span>
         </p>
+        </>)}
       </main>
     </div>
   )
