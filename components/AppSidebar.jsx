@@ -29,7 +29,7 @@ export const Icon = ({ name, size = 20 }) => (
 )
 
 const NAV = [
-  { key: 'home', label: 'Home', icon: 'home', path: '/Home' },
+  { key: 'dashboard', label: 'Dashboard', icon: 'home', path: '/dashboard' },
   { key: 'mcq', label: 'MCQ Practice', icon: 'grid', path: '/QuizSelection' },
   { key: 'live', label: 'Live Test', icon: 'live', path: '/QuizSelection?tab=live' },
   { key: 'videos', label: 'Videos', icon: 'play', path: '/Videos' },
@@ -45,7 +45,7 @@ const NAV = [
  * onNavigate(path) lets a page intercept navigation (e.g. confirm leaving a test).
  */
 // Mobile bottom tab bar (opt-in via bottomNav). "More" opens the drawer.
-const BOTTOM = ['home', 'mcq', 'videos', 'notes', 'routines']
+const BOTTOM = ['dashboard', 'mcq', 'videos', 'notes', 'routines']
 
 export default function AppSidebar({ active = 'mcq', onNavigate, hideMobileBar = false, bottomNav = false }) {
   const navigate = useNavigate()

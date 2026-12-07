@@ -26,7 +26,7 @@ const PATHS = {
   about: "#contact", // no About page yet: scrolls to the footer
   enroll: "/login",
   login: "/login",
-  afterLogin: "/QuizSelection",
+  afterLogin: "/dashboard",
   completeProfile: "/complete-profile",
 };
 

@@ -28,7 +28,7 @@ export default function CompleteProfile() {
 
   if (!authReady || (user && !profileReady)) return <p style={{ padding: 24 }}>Loading…</p>
   if (!user) return <Navigate to="/Login" replace />
-  if (!needsProfile && !saving) return <Navigate to="/Home" replace />
+  if (!needsProfile && !saving) return <Navigate to="/dashboard" replace />
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -48,7 +48,7 @@ export default function CompleteProfile() {
       return
     }
     markProfileComplete(fullName)
-    navigate('/Home', { replace: true })
+    navigate('/dashboard', { replace: true })
   }
 
   return (

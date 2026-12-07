@@ -119,7 +119,7 @@ function PaymentPage({ uid, email }) {
           planExpiresAt={me.data?.planExpiresAt}
           studentType={me.data?.studentType}
           email={email}
-          onDashboard={() => navigate('/Home')}
+          onDashboard={() => navigate('/dashboard')}
           onSubmitAgain={() => selectTier(latest.tier)}
           onChooseOther={() => setPick({ screen: 'choose' })}
         />

@@ -127,7 +127,7 @@ export default function Result() {
             ) : (
               <>
                 <button type="button" className="rs-btn ghost" onClick={anotherTest}>Take another test</button>
-                <button type="button" className="rs-btn" onClick={() => navigate('/Home')}>Back to dashboard</button>
+                <button type="button" className="rs-btn" onClick={() => navigate('/dashboard')}>Back to dashboard</button>
               </>
             )}
           </div>

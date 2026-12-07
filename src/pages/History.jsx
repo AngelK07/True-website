@@ -4,50 +4,16 @@ import { useAuth } from '../../context/authProvider'
 import supabaseClient from '../../API/supabase'
 import AppSidebar from '../../components/AppSidebar'
 import { SUBJECTS, fmtMarks } from '../lib/exam'
+import { TYPE_TABS, MOCK_TYPES, badgeOf, titleOf, fmtTime } from '../lib/attempts'
 import '../Css/History.css'
 
 const PAGE_SIZE = 20
 const ANSWER_PAGE = 1000 // PostgREST caps a response at 1000 rows
 
-// quiz_attempts.test_type -> tab. Values come from Quiz.jsx (chapter, cee_mock, CEE, weekly).
-// Live tests are stored in live_test_attempts, not quiz_attempts, so 'live' matches nothing yet.
-const TYPE_TABS = [
-  { key: 'all', label: 'All' },
-  { key: 'practice', label: 'Practice', types: ['chapter'] },
-  { key: 'mock', label: 'Mock', types: ['cee_mock', 'CEE', 'weekly'] },
-  { key: 'live', label: 'Live', types: ['live'] },
-]
-const MOCK_TYPES = TYPE_TABS.find(t => t.key === 'mock').types
-
-function badgeOf(testType) {
-  const tab = TYPE_TABS.find(t => t.types?.includes(testType))
-  return tab ? { key: tab.key, label: tab.label } : { key: 'test', label: 'Test' }
-}
-
-function titleOf(a) {
-  if (a.test_type === 'cee_mock') {
-    if (a.total === 200) return 'Full Mock — 200 Q'
-    if (a.total === 100) return 'Half Mock — 100 Q'
-    return `Mock — ${a.total} Q`
-  }
-  // For these two the label is just the paper number/name
-  if (a.test_type === 'CEE') return a.test_label ? `Model Paper ${a.test_label}` : 'Model Paper'
-  if (a.test_type === 'weekly') return a.test_label ? `Weekly Test ${a.test_label}` : 'Weekly Test'
-  if (a.test_label) return a.test_label
-  return [a.subject, a.chapter].filter(Boolean).join(' · ') || 'Test'
-}
-
 const fmtDate = (s, withYear = true) =>
   new Date(s).toLocaleDateString('en-GB', withYear
     ? { day: 'numeric', month: 'short', year: 'numeric' }
     : { day: 'numeric', month: 'short' })
-
-function fmtTime(sec) {
-  if (sec == null) return '—'
-  const h = Math.floor(sec / 3600)
-  const m = Math.floor((sec % 3600) / 60)
-  return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`
-}
 
 const pctOf = (a) => (a.total ? (a.score / a.total) * 100 : 0)
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))

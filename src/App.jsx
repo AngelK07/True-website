@@ -3,6 +3,7 @@ import {BrowserRouter,Route,Routes,Navigate} from "react-router-dom"
 import Login from './pages/Login'
 import AuthProvider from '../context/authProvider'
 import ProtectedRoute from '../components/ProtectedRoute'
+import HomeRoute from '../components/HomeRoute'
 import QuizSelection from './pages/QuizSelction'
 import QuizLogic from './pages/Quiz'
 import Result from './pages/result'
@@ -22,6 +23,7 @@ import CompleteProfile from './pages/CompleteProfile'
 import ProfileGate from '../components/ProfileGate'
 import Routines from './pages/Routines'
 import Messages from './pages/Messages'
+import Dashboard from './pages/Dashboard'
 import { UnreadMessagesProvider } from '../context/unreadMessages'
 function App() {
   return (
@@ -31,8 +33,9 @@ function App() {
         <ProfileGate />
         <Routes>  
         <Route path="/" element={<Navigate to="/Home" />} />
-          <Route path="/Home" element={<Home />} />
+          <Route path="/Home" element={<HomeRoute><Home /></HomeRoute>} />
           <Route path="/Login" element={<Login />} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/complete-profile" element={<CompleteProfile />} />
           <Route path="/QuizSelection" element={
             <ProtectedRoute>
