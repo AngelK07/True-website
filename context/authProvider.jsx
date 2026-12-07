@@ -52,7 +52,7 @@ const sendCode = async (email) => {
   setautherror(null)
   const { error } = await supabaseClient.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: false },
+    options: { shouldCreateUser: true },
   })
   setloading(false)
   if (error) setautherror(error.message)
