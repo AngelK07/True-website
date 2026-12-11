@@ -69,13 +69,14 @@ export const CHAPTER_WEIGHTS = {
 // DO NOT edit these strings: they are matched against the Chapter / Section columns in Supabase.
 export const SYLLABUS = {
   Physics: {
-    'Mechanics': ['Rotational Motion', 'Simple Harmonic Motion', 'Surface Tension', 'Fluid Mechanics', 'Hydrostats'],
+    'Mechanics': ['Rotational Motion', 'Simple Harmonic Motion', 'Surface Tension', 'Fluid Mechanics', 'Hydrostats', 'Units, Dimensions and Errors'],
     'Heat and Thermodynamics': ['Thermometry', 'Thermal Expansion', 'Calorimetry,Change of state and Hygrometry',
       ' theory Kinetic of gases', 'transmission of heat', 'Thermodynamics'],
     'Waves and Optics': ['Waves and its characteristics', 'Refraction and SuperposReflectionition of waves', 'Vibration of string,Rods and air columns, waves in pipes',
       'Musical Sound and Doppler Effect', 'wave nature of light,Inference,Diffraction and Polarization of light'],
     'Current Electricity and Magnetism': ['ThermoElectricity', 'Magnetic Effect of Current', 'Electromagnetic Induction', 'Alternating Current', 'Moving coil Meter'],
     'Modern Physics': ['Charged particles', 'Radioactivity', 'X-rays', 'Photoelectricity', 'Atomic Structure', 'Semiconductor devices', 'Electromagnetic waves', 'Relativity'],
+    'General': ['Physics'],
   },
   Chemistry: {
     'Physical Chemistry': ['Atomic structure', 'Chemical bonding', 'Chemical Kinetics', 'Fundamental of chemistry', 'Gaseous state', 'Ionic Equilibrium',
@@ -86,6 +87,7 @@ export const SYLLABUS = {
       'Haloalkanes and haloarennes', 'Hydrocarbon', 'Isomerism', 'Nitrogen containing compounds', 'Nomenclature', 'Phenol', 'purification'],
     'Applied Chemistry': ['Polymers and dye', 'Bio-inorganic chemistry', 'cement', 'Fundamentals of Applied Chemistry', 'Modern chemical manufactures', 'Paper and pulp'],
     'Analytical chemistry': ['Acid,base and salt'],
+    'General': ['Chemistry'],
   },
   Botany: {
     'Basic component of life': ['Biomolecules'],
@@ -113,6 +115,7 @@ export const SYLLABUS = {
     'Numerical reasoning': ['Number Systems', 'Percentage', 'Profit and loss', 'Simple Intrest', 'Average', 'Time and Work', 'Age', 'Permutation and Combination'],
     'Logical Sequencing': ['Statements and conclusions', 'Statements and Arguments', 'Statements and Assumptions', 'Statements and Course of Action', 'Causes and Effect'],
     'Spatial Relation/Abstract Reasoning': ['Completion of Series', 'Analogy', 'Classification', 'Counting of Figures'],
+    'General': ['MAT'],
   },
 }
 

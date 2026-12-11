@@ -180,9 +180,9 @@ const TOPPERS = [
   {
     image: topperImage5,
     name: "Bhumika Subedi",
-    ranks: ["B. Optometry Rank 52"],
-    // TODO: paste testimonial here when received
-    testimonial: "",
+    ranks: ["B. Optometry Rank 24"],
+    testimonial:
+      "Thank you 🙏🏻 HighCareMentor team for supporting me throughout my CEE preparation journey 🙏🏻 It was so nice learning from you guys. Best part chai msg garda within seconds reply garnu hunxa. Hajur haru ko daily routine, quiz ra mock test le malai consistent rakhyo ✨🫶🏻 Maile SCHOLARSHIP paye 😀😋 Highly recommended for every CEE aspirant 💪🏻😀",
   },
 ];
 
