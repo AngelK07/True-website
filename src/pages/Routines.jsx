@@ -157,6 +157,8 @@ export default function Routines() {
   const days = routine?.days || NO_DAYS
   const total = days.length
   const start = routine?.start_date
+  const showDates = routine?.show_dates !== false
+  const routineName = routine?.name || 'Phase A'
 
   const todayDay = start ? dayNumberOn(start, todayIso) : 1
   const beforeStart = todayDay < 1
@@ -279,9 +281,10 @@ export default function Routines() {
 
   const todayDate = dayDate(start, todayDay)
   const firstDate = dayDate(start, 1)
+  const daysLeft = 1 - todayDay
   const status = beforeStart
-    ? `Routine starts ${firstDate.bsShort}`
-    : afterEnd ? 'Phase A complete' : <>Day {todayDay} <small>of</small> {total}</>
+    ? (showDates ? `Routine starts ${firstDate.bsShort}` : `Starts in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`)
+    : afterEnd ? 'Routine complete' : <>Day {todayDay} <small>of</small> {total}</>
   const pct = allTrackable.length ? Math.round((doneCount / allTrackable.length) * 100) : 0
 
   return (
@@ -290,10 +293,10 @@ export default function Routines() {
         <div>
           <h1>My Routine</h1>
           <p className="rt-sub">
-            {batch && <>{batch} · </>}Phase A · {status}
+            {batch && <>{batch} · </>}{routineName} · {status}
           </p>
         </div>
-        <p className="rt-today"><FiCalendar aria-hidden="true" /> {todayDate.bsLong} · {todayDate.adLong}</p>
+        {showDates && <p className="rt-today"><FiCalendar aria-hidden="true" /> {todayDate.bsLong} · {todayDate.adLong}</p>}
       </header>
 
       <div className="rt-progress">
@@ -303,7 +306,7 @@ export default function Routines() {
       </div>
 
       <WeekStrip
-        start={start} total={total} weekDays={weekDays} dayByNumber={dayByNumber}
+        start={start} showDates={showDates} total={total} weekDays={weekDays} dayByNumber={dayByNumber}
         todayDay={todayDay} selectedDay={selectedDay} done={done} showDots={paid}
         canPrev={weekIdx > 0} canNext={weekIdx < lastWeek}
         onPrev={() => setWeek(weekIdx - 1)} onNext={() => setWeek(weekIdx + 1)} onPick={pick}
@@ -318,17 +321,19 @@ export default function Routines() {
       {paid ? (
         <DayCard
           key={selectedDay}
-          day={current} start={start} isToday={selectedDay === todayDay} beforeStart={beforeStart && selectedDay === 1}
+          day={current} start={start} showDates={showDates} isToday={selectedDay === todayDay} beforeStart={beforeStart && selectedDay === 1}
           weeklyTest={routine.weekly_test} done={done} onToggle={toggleDone} resourcesFor={resourcesFor}
           onLiveTest={() => navigate('/QuizSelection?tab=live')}
         />
       ) : (
-        <LockedCard day={current} start={start} isToday={selectedDay === todayDay} onEnroll={() => navigate('/payment')} />
+        <LockedCard day={current} start={start} showDates={showDates} total={total} isToday={selectedDay === todayDay} onEnroll={() => navigate('/payment')} />
       )}
 
       {paid && catchUp.length > 0 && (
-        <CatchUp items={catchUp} start={start} done={done} onToggle={toggleDone} resourcesFor={resourcesFor} />
+        <CatchUp items={catchUp} start={start} showDates={showDates} done={done} onToggle={toggleDone} resourcesFor={resourcesFor} />
       )}
+
+      <Phases phases={routine.phases || []} />
 
       <Timetable rows={routine.timetable || []} />
 
@@ -350,7 +355,7 @@ function Shell({ children }) {
 /*  Week strip                                                         */
 /* ------------------------------------------------------------------ */
 
-function WeekStrip({ start, total, weekDays, dayByNumber, todayDay, selectedDay, done, showDots, canPrev, canNext, onPrev, onNext, onPick }) {
+function WeekStrip({ start, showDates, total, weekDays, dayByNumber, todayDay, selectedDay, done, showDots, canPrev, canNext, onPrev, onNext, onPick }) {
   const stripRef = useRef(null)
   // Keep the selected pill in view when the strip scrolls (mobile).
   useEffect(() => {
@@ -380,10 +385,19 @@ function WeekStrip({ start, total, weekDays, dayByNumber, todayDay, selectedDay,
           return (
             <button key={n} type="button" className={cls} disabled={!inRange} onClick={() => onPick(n)}
               aria-current={n === todayDay ? 'date' : undefined} aria-pressed={n === selectedDay}
-              aria-label={`${d.weekdayLong} ${d.bsLong}, ${d.adLong}${inRange ? `, day ${n}` : ''}`}>
-              <span className="rt-pill-wd">{d.weekday}</span>
-              <span className="rt-pill-bs"><span className="rt-pill-month">{d.bsShort.split(' ')[0]} </span>{d.bsDay}</span>
-              <span className="rt-pill-ad">{d.adShort}</span>
+              aria-label={showDates ? `${d.weekdayLong} ${d.bsLong}, ${d.adLong}${inRange ? `, day ${n}` : ''}` : `Day ${n}`}>
+              {showDates ? (
+                <>
+                  <span className="rt-pill-wd">{d.weekday}</span>
+                  <span className="rt-pill-bs"><span className="rt-pill-month">{d.bsShort.split(' ')[0]} </span>{d.bsDay}</span>
+                  <span className="rt-pill-ad">{d.adShort}</span>
+                </>
+              ) : (
+                <>
+                  <span className="rt-pill-wd">Day</span>
+                  <span className="rt-pill-bs">{n}</span>
+                </>
+              )}
               {day?.type === 'test'
                 ? <span className="rt-pill-tag">Test</span>
                 : <span className={`rt-dot ${dot || 'none'}`} aria-hidden="true" />}
@@ -402,13 +416,14 @@ function WeekStrip({ start, total, weekDays, dayByNumber, todayDay, selectedDay,
 /*  Day card                                                           */
 /* ------------------------------------------------------------------ */
 
-function cardTitle(start, day, isToday, beforeStart) {
+function cardTitle(start, day, isToday, beforeStart, showDates = true) {
+  if (!showDates) return isToday ? 'Today' : `Day ${day}`
   const d = dayDate(start, day)
   const lead = isToday ? 'Today' : beforeStart ? 'Day 1' : d.weekday
   return <>{lead} · {d.bsShort} · {d.adShort}</>
 }
 
-function DayCard({ day, start, isToday, beforeStart, weeklyTest, done, onToggle, resourcesFor, onLiveTest }) {
+function DayCard({ day, start, showDates, isToday, beforeStart, weeklyTest, done, onToggle, resourcesFor, onLiveTest }) {
   // "What you need": open by default on desktop, closed on mobile.
   const [wide] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 768px)').matches)
   const [flipped, setFlipped] = useState(() => new Set())
@@ -426,14 +441,14 @@ function DayCard({ day, start, isToday, beforeStart, weeklyTest, done, onToggle,
   return (
     <section className="rt-card rt-day" aria-labelledby="rt-day-title">
       <header className="rt-card-head">
-        <h2 id="rt-day-title">{cardTitle(start, day.day, isToday, beforeStart)}</h2>
+        <h2 id="rt-day-title">{cardTitle(start, day.day, isToday, beforeStart, showDates)}</h2>
         <span className="rt-daynum">Day {day.day}</span>
       </header>
 
       {day.type === 'test' && test && (
         <div className="rt-test">
           <div className="rt-test-text">
-            <strong>{test.title} · {dayDate(start, day.day).weekdayLong} {weeklyTest?.time || ''}</strong>
+            <strong>{test.title} · {showDates ? `${dayDate(start, day.day).weekdayLong} ` : ''}{weeklyTest?.time || ''}</strong>
             {day.note && <span><FiClock aria-hidden="true" /> {day.note}</span>}
           </div>
           <button type="button" className="rt-btn" onClick={onLiveTest}><FiRadio aria-hidden="true" /> Go to Live Test</button>
@@ -455,17 +470,26 @@ function DayCard({ day, start, isToday, beforeStart, weeklyTest, done, onToggle,
         </ul>
       )}
 
-      {day.type === 'mat' && day.note && <p className="rt-note">{day.note}</p>}
+      {day.type !== 'test' && day.type !== 'revision' && day.note && <p className="rt-note">{day.note}</p>}
+
+      {day.tasks?.length > 0 && (
+        <div className="rt-revise">
+          <span className="rt-revise-label">Also today</span>
+          <ul className="rt-tasks">{day.tasks.map((t, i) => <li key={i}>{t}</li>)}</ul>
+        </div>
+      )}
+
+      {day.extra && <p className="rt-note rt-extra">Extra topics if someone is absent: <b>{day.extra}</b></p>}
 
       {day.revision?.length > 0 && <RevisionList entries={day.revision} label={day.type === 'revision' ? 'Revise' : 'Revise today'} />}
     </section>
   )
 }
 
-function SubjectLabel({ subject }) {
+function SubjectLabel({ subject, label }) {
   return (
     <span className={`rt-subject ${subjectClass(subject)}`}>
-      <i className="rt-sdot" aria-hidden="true" />{subject}
+      <i className="rt-sdot" aria-hidden="true" />{label || subject}
     </span>
   )
 }
@@ -485,13 +509,13 @@ function ItemRow({ item, isDone, onToggle, open, onFlip, res }) {
   return (
     <li className={`rt-row ${isDone ? 'is-done' : ''}`}>
       <div className="rt-row-main">
-        <SubjectLabel subject={item.subject} />
+        <SubjectLabel subject={item.subject} label={item.subject_label} />
         <span className="rt-sep" aria-hidden="true" />
         <span className="rt-title">
           {item.title}
           {item.kind === 'pyq' && <span className="rt-badge">PYQs</span>}
         </span>
-        <DoneBox isDone={isDone} onToggle={() => onToggle(item.id)} label={`Mark ${item.subject}: ${item.title} done`} />
+        <DoneBox isDone={isDone} onToggle={() => onToggle(item.id)} label={`Mark ${item.subject_label || item.subject}: ${item.title} done`} />
       </div>
       <div className={`rt-need ${open ? 'open' : ''}`}>
         <button type="button" className="rt-need-toggle" onClick={onFlip} aria-expanded={open} aria-controls={panelId}>
@@ -557,12 +581,12 @@ function RevisionList({ entries, label }) {
 
 const FAKE_ROWS = [['Botany', 62], ['Zoology', 48], ['Physics', 55], ['Chemistry', 40]]
 
-function LockedCard({ day, start, isToday, onEnroll }) {
+function LockedCard({ day, start, showDates, total, isToday, onEnroll }) {
   if (!day) return null
   return (
     <section className="rt-card rt-day rt-locked" aria-labelledby="rt-day-title">
       <header className="rt-card-head">
-        <h2 id="rt-day-title">{cardTitle(start, day.day, isToday, false)}</h2>
+        <h2 id="rt-day-title">{cardTitle(start, day.day, isToday, false, showDates)}</h2>
         <span className="rt-daynum">Day {day.day}</span>
       </header>
       {/* Placeholder rows only: the real plan is never rendered for unpaid students. */}
@@ -580,7 +604,7 @@ function LockedCard({ day, start, isToday, onEnroll }) {
       </ul>
       <div className="rt-lock">
         <FiLock aria-hidden="true" />
-        <strong>Unlock your full 128-day routine</strong>
+        <strong>Unlock your full {total}-day routine</strong>
         <button type="button" className="rt-btn" onClick={onEnroll}>Enroll now</button>
       </div>
     </section>
@@ -591,7 +615,7 @@ function LockedCard({ day, start, isToday, onEnroll }) {
 /*  Catch up                                                           */
 /* ------------------------------------------------------------------ */
 
-function CatchUp({ items, start, done, onToggle, resourcesFor }) {
+function CatchUp({ items, start, showDates, done, onToggle, resourcesFor }) {
   const [open, setOpen] = useState(false)
   const [shown, setShown] = useState(CATCHUP_PAGE)
   const bySubject = ROUTINE_SUBJECTS
@@ -614,15 +638,15 @@ function CatchUp({ items, start, done, onToggle, resourcesFor }) {
         <div id="rt-catch-list">
           <ul className="rt-catch-list">
             {items.slice(0, shown).map(item => {
-              const d = dayDate(start, item.day)
+              const d = showDates ? dayDate(start, item.day) : null
               return (
                 <li key={item.id} className="rt-catch-row">
-                  <SubjectLabel subject={item.subject} />
+                  <SubjectLabel subject={item.subject} label={item.subject_label} />
                   <span className="rt-catch-what">
                     <span className="rt-title">{item.title}{item.kind === 'pyq' && <span className="rt-badge">PYQs</span>}</span>
-                    <span className="rt-catch-when">Day {item.day} · {d.bsLong} ({d.adShort})</span>
+                    <span className="rt-catch-when">Day {item.day}{d ? ` · ${d.bsLong} (${d.adShort})` : ''}</span>
                   </span>
-                  <DoneBox isDone={done.has(item.id)} onToggle={() => onToggle(item.id)} label={`Mark ${item.subject}: ${item.title} done`} />
+                  <DoneBox isDone={done.has(item.id)} onToggle={() => onToggle(item.id)} label={`Mark ${item.subject_label || item.subject}: ${item.title} done`} />
                   <CompactNeed res={resourcesFor(item)} />
                 </li>
               )
@@ -648,6 +672,34 @@ function CompactNeed({ res }) {
     <span className="rt-compact">
       {links.length ? links : <span className="rt-grey">{res.loading ? 'Checking…' : 'Resources coming soon'}</span>}
     </span>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/*  Course plan (phases)                                               */
+/* ------------------------------------------------------------------ */
+
+function Phases({ phases }) {
+  const [open, setOpen] = useState(false)
+  if (!phases.length) return null
+  return (
+    <section className="rt-card rt-tt">
+      <button type="button" className="rt-catch-head" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="rt-phase-list">
+        <span className="rt-catch-title">
+          {open ? <FiChevronUp aria-hidden="true" /> : <FiChevronDown aria-hidden="true" />}
+          Course plan
+        </span>
+      </button>
+      {open && (
+        <table id="rt-phase-list" className="rt-tt-table">
+          <tbody>
+            {phases.map(p => (
+              <tr key={p.label}><th scope="row">{p.label}) {p.when}</th><td>{p.what}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   )
 }
 

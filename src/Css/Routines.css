@@ -360,3 +360,7 @@
   .rt-tt-table th, .rt-tt-table td { padding: 8px 14px; }
   .rt-tt-table th { width: auto; white-space: normal; font-size: 13px; }
 }
+
+/* Day tasks ("Also today") and the extra-topics line */
+.rt-tasks { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+.rt-extra { padding-top: 10px; }
